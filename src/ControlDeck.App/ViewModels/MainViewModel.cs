@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ControlDeck.App.Helpers;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
 
@@ -13,9 +14,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly IPowerService _powerService;
     private readonly ISmartShutdownService _smartShutdownService;
     private readonly IResourceOptimizationService _resourceOptimization;
+    private readonly IUpdateService _updateService;
     private readonly UiDispatcher _dispatcher;
 
     private CancellationTokenSource? _statusClearCts;
+    private UpdateReleaseInfo? _availableRelease;
 
     [ObservableProperty]
     private int _selectedTabIndex;
@@ -44,6 +47,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _hotkeyHint = "Win + Alt + Q";
 
+    [ObservableProperty]
+    private bool _hasAvailableUpdate;
+
+    [ObservableProperty]
+    private string _availableUpdateBannerText = string.Empty;
+
+    [ObservableProperty]
+    private bool _isDownloadingUpdate;
+
+    [ObservableProperty]
+    private double _updateDownloadProgress;
+
     public event EventHandler<string>? TrayTooltipChanged;
 
     public MainViewModel(
@@ -52,6 +67,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IPowerService powerService,
         ISmartShutdownService smartShutdownService,
         IResourceOptimizationService resourceOptimization,
+        IUpdateService updateService,
         UiDispatcher dispatcher)
     {
         _settingsService = settingsService;
@@ -59,6 +75,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _powerService = powerService;
         _smartShutdownService = smartShutdownService;
         _resourceOptimization = resourceOptimization;
+        _updateService = updateService;
         _dispatcher = dispatcher;
 
         HotkeyHint = _settingsService.Current.Hotkey.FormatDisplay();
@@ -70,6 +87,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _smartShutdownService.StateChanged += OnSmartShutdownStateChanged;
         _powerService.CaffeineStateChanged += OnCaffeineStateChanged;
         _resourceOptimization.EcoModeChanged += OnEcoModeChanged;
+        _updateService.UpdateAvailable += OnUpdateAvailable;
         _settingsService.SettingsChanged += OnSettingsChanged;
     }
 
@@ -105,31 +123,118 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsStatusOpen = false;
     }
 
+    public void PresentAvailableUpdate(UpdateReleaseInfo release)
+    {
+        _dispatcher.Enqueue(() =>
+        {
+            _availableRelease = release;
+            AvailableUpdateBannerText = FormatUpdateBannerText(release);
+            HasAvailableUpdate = true;
+        });
+    }
+
+    [RelayCommand]
+    private async Task InstallUpdateNowAsync()
+    {
+        var release = _availableRelease ?? _updateService.AvailableUpdate;
+        if (release is null || IsDownloadingUpdate)
+            return;
+
+        _availableRelease = release;
+        HasAvailableUpdate = true;
+        IsDownloadingUpdate = true;
+        UpdateDownloadProgress = 0;
+        AvailableUpdateBannerText = Loc.Pick(
+            $"Загрузка {release.TagName}…",
+            $"Downloading {release.TagName}…");
+
+        var progress = new Progress<double>(pct =>
+        {
+            _dispatcher.Enqueue(() =>
+            {
+                UpdateDownloadProgress = pct;
+                AvailableUpdateBannerText = Loc.Pick(
+                    $"Загрузка {release.TagName}… {pct:F0}%",
+                    $"Downloading {release.TagName}… {pct:F0}%");
+            });
+        });
+
+        var result = await _updateService.DownloadAndApplyUpdateAsync(release, progress);
+        if (result.Success)
+        {
+            ShowStatus(result);
+            await Task.Delay(700);
+            _dispatcher.Enqueue(() => App.CurrentApp.ShutdownApplication());
+        }
+        else
+        {
+            IsDownloadingUpdate = false;
+            AvailableUpdateBannerText = FormatUpdateBannerText(release);
+            ShowStatus(result);
+        }
+    }
+
+    [RelayCommand]
+    private void SnoozeUpdate()
+    {
+        _updateService.SnoozeUntilTomorrow();
+        _availableRelease = null;
+        HasAvailableUpdate = false;
+        ShowStatus(Loc.Pick(
+            "Напомним об обновлении завтра.",
+            "We'll remind you about the update tomorrow."));
+    }
+
+    [RelayCommand]
+    private void SkipUpdate()
+    {
+        var release = _availableRelease ?? _updateService.AvailableUpdate;
+        if (release is null)
+            return;
+
+        string tag = release.TagName;
+        _updateService.SkipVersion(tag);
+        _availableRelease = null;
+        HasAvailableUpdate = false;
+        ShowStatus(Loc.Pick(
+            $"Версия {tag} пропущена.",
+            $"Version {tag} skipped."));
+    }
+
+    private static string FormatUpdateBannerText(UpdateReleaseInfo release)
+        => Loc.Pick(
+            $"Доступно обновление {release.TagName}",
+            $"Update {release.TagName} available");
+
     public string BuildTrayTooltip()
     {
         var smart = _smartShutdownService.CurrentState;
         if (smart.Phase == SmartShutdownPhase.WarningCountdown)
         {
-            return $"Пульт управления — {smart.TargetAction.ToDisplayName()} через {smart.WarningSecondsRemaining} с";
+            return Loc.Pick(
+                $"Пульт управления — {smart.TargetAction.ToDisplayName()} через {smart.WarningSecondsRemaining} с",
+                $"Control Deck — {smart.TargetAction.ToDisplayName()} in {smart.WarningSecondsRemaining}s");
         }
 
         if (smart.Phase == SmartShutdownPhase.Monitoring)
         {
-            return $"Пульт управления — Умное выключение ({smart.Activities.Count} проц.)";
+            return Loc.Pick(
+                $"Пульт управления — Умное выключение ({smart.Activities.Count} проц.)",
+                $"Control Deck — Smart shutdown ({smart.Activities.Count} task)");
         }
 
         var timer = _timerService.CurrentState;
         if (timer.IsActive)
         {
-            return $"Пульт управления — {timer.Action.ToDisplayName()}: {timer.FormatRemaining()}";
+            return $"{Loc.Pick("Пульт управления", "Control Deck")} — {timer.Action.ToDisplayName()}: {timer.FormatRemaining()}";
         }
 
         if (_powerService.CurrentCaffeineState.IsActive)
         {
-            return "Пульт управления — Caffeine активен";
+            return Loc.Pick("Пульт управления — Caffeine активен", "Control Deck — Caffeine active");
         }
 
-        return $"Пульт управления ({HotkeyHint})";
+        return $"{Loc.Pick("Пульт управления", "Control Deck")} ({HotkeyHint})";
     }
 
     private async Task ClearStatusAfterDelayAsync(int delayMs, CancellationToken token)
@@ -157,10 +262,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OnEcoModeChanged(object? sender, bool isEco)
         => _dispatcher.Enqueue(() => IsEcoModeActive = isEco);
 
+    private void OnUpdateAvailable(object? sender, UpdateReleaseInfo release)
+        => PresentAvailableUpdate(release);
+
     private void OnSettingsChanged(object? sender, AppSettings settings)
         => _dispatcher.Enqueue(() =>
         {
             HotkeyHint = settings.Hotkey.FormatDisplay();
+            if (_availableRelease is not null && !IsDownloadingUpdate)
+            {
+                AvailableUpdateBannerText = FormatUpdateBannerText(_availableRelease);
+            }
             TrayTooltipChanged?.Invoke(this, BuildTrayTooltip());
         });
 
@@ -177,7 +289,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         else if (smart.Phase == SmartShutdownPhase.Monitoring)
         {
             IsTimerActive = true;
-            ActiveTimerChipText = "Умное выключение";
+            ActiveTimerChipText = Loc.Pick("Умное выключение", "Smart shutdown");
         }
         else if (timer.IsActive)
         {
@@ -205,6 +317,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _smartShutdownService.StateChanged -= OnSmartShutdownStateChanged;
         _powerService.CaffeineStateChanged -= OnCaffeineStateChanged;
         _resourceOptimization.EcoModeChanged -= OnEcoModeChanged;
+        _updateService.UpdateAvailable -= OnUpdateAvailable;
         _settingsService.SettingsChanged -= OnSettingsChanged;
         _statusClearCts?.Cancel();
         _statusClearCts?.Dispose();

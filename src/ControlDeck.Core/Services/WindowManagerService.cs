@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using ControlDeck.Core.Interop;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Logging;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
@@ -332,7 +333,7 @@ public sealed class WindowManagerService : IWindowManagerService
                 });
             }
 
-            return OperationResult.Ok("Проводник (explorer.exe) перезапущен.");
+            return OperationResult.Ok(Loc.Pick("Проводник (explorer.exe) перезапущен.", "Windows Explorer (explorer.exe) restarted."));
         }
         catch (Exception ex)
         {

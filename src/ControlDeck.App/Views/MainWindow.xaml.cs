@@ -3,6 +3,7 @@ using System.Diagnostics;
 using ControlDeck.App.Helpers;
 using ControlDeck.App.ViewModels;
 using ControlDeck.Core.Interop;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Logging;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
@@ -30,6 +31,7 @@ public sealed partial class MainWindow : Window
     private readonly IPowerService _powerService;
     private readonly ISmartShutdownService _smartShutdownService;
     private readonly IResourceOptimizationService _resourceOptimization;
+    private readonly IUpdateService _updateService;
     private readonly FluentMotionHelper _motionHelper;
     private readonly UiDispatcher _dispatcher;
     private readonly AppLogger _logger;
@@ -47,6 +49,7 @@ public sealed partial class MainWindow : Window
     private bool _isVisibleState;
 
     public MainViewModel ViewModel { get; }
+    public AppStrings Strings => AppStrings.Instance;
     public event EventHandler<bool>? DeckVisibilityChanged;
 
     public MainWindow(
@@ -56,6 +59,7 @@ public sealed partial class MainWindow : Window
         IPowerService powerService,
         ISmartShutdownService smartShutdownService,
         IResourceOptimizationService resourceOptimization,
+        IUpdateService updateService,
         FluentMotionHelper motionHelper,
         UiDispatcher dispatcher,
         AppLogger logger)
@@ -66,6 +70,7 @@ public sealed partial class MainWindow : Window
         _powerService = powerService;
         _smartShutdownService = smartShutdownService;
         _resourceOptimization = resourceOptimization;
+        _updateService = updateService;
         _motionHelper = motionHelper;
         _dispatcher = dispatcher;
         _logger = logger;
@@ -123,6 +128,8 @@ public sealed partial class MainWindow : Window
     public nint WindowHandle => _hwnd;
 
     public Visibility ToVisibility(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility ToInvertedVisibility(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
     public void SetDialogOpen(bool isOpen) => _isDialogOpen = isOpen;
 
@@ -469,13 +476,19 @@ public sealed partial class MainWindow : Window
         _isDialogOpen = true;
         try
         {
-            var vm = new SettingsViewModel(_settingsService, _logger);
+            var vm = new SettingsViewModel(_settingsService, _updateService, _logger);
             var dialog = new SettingsDialog(vm)
             {
                 XamlRoot = RootGrid.XamlRoot,
                 RequestedTheme = RootGrid.RequestedTheme,
                 PinTrayIconAction = () => _trayIconService?.TryPromoteTrayIcon() ?? false,
-                ReplayOnboardingAction = StartOnboarding
+                ReplayOnboardingAction = StartOnboarding,
+                CheckUpdatesAction = () => _updateService.CheckForUpdatesAsync(manualCheck: true),
+                InstallUpdateAction = release =>
+                {
+                    ViewModel.PresentAvailableUpdate(release);
+                    ViewModel.InstallUpdateNowCommand.Execute(null);
+                }
             };
 
             var result = await dialog.ShowAsync();
@@ -493,7 +506,7 @@ public sealed partial class MainWindow : Window
                     }
                     else
                     {
-                        ViewModel.ShowStatus("Параметры пульта применены.");
+                        ViewModel.ShowStatus(Loc.Pick("Параметры пульта применены.", "Settings applied."));
                     }
 
                     var exePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty;
@@ -517,8 +530,12 @@ public sealed partial class MainWindow : Window
     {
         _dispatcher.Enqueue(() =>
         {
+            Loc.ApplyPreference(settings.Language);
+            Title = Strings.AppTitle;
             ApplyThemeAndBackdrop(settings);
             ApplyAlwaysOnTop(settings.AlwaysOnTop);
+            _trayIconService?.UpdateTooltip(ViewModel.BuildTrayTooltip());
+            RefreshActivePageData();
         });
     }
 

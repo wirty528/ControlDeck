@@ -1,3 +1,5 @@
+using ControlDeck.Core.Localization;
+
 namespace ControlDeck.Core.Models;
 
 public enum PowerAction
@@ -14,12 +16,12 @@ public static class PowerActionExtensions
 {
     public static string ToDisplayName(this PowerAction action) => action switch
     {
-        PowerAction.Shutdown => "Выключение",
-        PowerAction.Restart => "Перезагрузка",
-        PowerAction.Sleep => "Сон",
-        PowerAction.Hibernate => "Гибернация",
-        PowerAction.SignOut => "Выход из системы",
-        PowerAction.Lock => "Блокировка экрана",
+        PowerAction.Shutdown => Loc.Pick("Выключение", "Shut down"),
+        PowerAction.Restart => Loc.Pick("Перезагрузка", "Restart"),
+        PowerAction.Sleep => Loc.Pick("Сон", "Sleep"),
+        PowerAction.Hibernate => Loc.Pick("Гибернация", "Hibernate"),
+        PowerAction.SignOut => Loc.Pick("Выход из системы", "Sign out"),
+        PowerAction.Lock => Loc.Pick("Блокировка экрана", "Lock screen"),
         _ => action.ToString()
     };
 
@@ -101,21 +103,21 @@ public sealed record BatteryStatusInfo(
     public string GetStatusSummary()
     {
         if (!HasBattery)
-            return "Питание от сети";
+            return Loc.Pick("Питание от сети", "Plugged in (AC)");
 
         var mode = IsPluggedIn
-            ? (IsCharging ? "Зарядка" : "От сети")
-            : "От батареи";
+            ? (IsCharging ? Loc.Pick("Зарядка", "Charging") : Loc.Pick("От сети", "Plugged in"))
+            : Loc.Pick("От батареи", "On battery");
 
         if (!IsPluggedIn && EstimatedRemaining is { TotalMinutes: >= 1 } rem)
         {
             var timeStr = rem.TotalHours >= 1
-                ? $"~{(int)rem.TotalHours} ч {rem.Minutes} мин"
-                : $"~{rem.Minutes} мин";
+                ? Loc.Pick($"~{(int)rem.TotalHours} ч {rem.Minutes} мин", $"~{(int)rem.TotalHours}h {rem.Minutes}m")
+                : Loc.Pick($"~{rem.Minutes} мин", $"~{rem.Minutes}m");
             return $"{mode} • {timeStr}";
         }
 
-        return IsEnergySaverOn ? $"{mode} • Экономия энергии" : mode;
+        return IsEnergySaverOn ? $"{mode} • {Loc.Pick("Экономия энергии", "Energy saver")}" : mode;
     }
 }
 
@@ -124,10 +126,12 @@ public sealed record LidKeepAwakeState(
     int LowBatterySleepThresholdPercent,
     string Description)
 {
-    public static LidKeepAwakeState Disabled { get; } = new(
+    public static LidKeepAwakeState Disabled => new(
         false,
         15,
-        "При питании от батареи и заряде ≤ 15% ноутбук автоматически уснёт для защиты от разряда.");
+        Loc.Pick(
+            "При питании от батареи и заряде ≤ 15% ноутбук автоматически уснёт для защиты от разряда.",
+            "On battery at ≤ 15%, your laptop will automatically sleep to prevent draining."));
 }
 
 public sealed record DeviceFormFactorInfo(

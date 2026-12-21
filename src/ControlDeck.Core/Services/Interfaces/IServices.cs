@@ -95,6 +95,22 @@ public interface ISystemProfileService
     Task<SystemProfileInfo> DetectProfileAsync(CancellationToken cancellationToken = default);
 }
 
+public interface IUpdateService : IDisposable
+{
+    string CurrentVersion { get; }
+    UpdateReleaseInfo? AvailableUpdate { get; }
+    event EventHandler<UpdateReleaseInfo>? UpdateAvailable;
+
+    void StartBackgroundChecks();
+    Task<UpdateCheckResult> CheckForUpdatesAsync(bool manualCheck = false, CancellationToken cancellationToken = default);
+    Task<OperationResult> DownloadAndApplyUpdateAsync(
+        UpdateReleaseInfo release,
+        IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default);
+    void SnoozeUntilTomorrow();
+    void SkipVersion(string tagName);
+}
+
 public interface ISmartShutdownService : IDisposable
 {
     SmartShutdownState CurrentState { get; }

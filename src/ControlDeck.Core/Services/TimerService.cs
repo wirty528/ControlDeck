@@ -1,3 +1,4 @@
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Logging;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
@@ -69,7 +70,9 @@ public sealed class TimerService : ITimerService
 
         _logger.Info(nameof(TimerService), $"Запущен таймер: {action.ToDisplayName()} через {duration}.");
         StateChanged?.Invoke(this, snapshot);
-        return OperationResult.Ok($"Таймер запущен: {action.ToDisplayName()} через {FormatReadable(duration)}.");
+        return OperationResult.Ok(Loc.Pick(
+            $"Таймер запущен: {action.ToDisplayName()} через {FormatReadable(duration)}.",
+            $"Timer started: {action.ToDisplayName()} in {FormatReadable(duration)}."));
     }
 
     public OperationResult Extend(TimeSpan additionalTime)
@@ -103,7 +106,9 @@ public sealed class TimerService : ITimerService
 
         _logger.Info(nameof(TimerService), $"Таймер продлён на +{additionalTime.TotalMinutes:0} мин.");
         StateChanged?.Invoke(this, snapshot);
-        return OperationResult.Ok($"Таймер продлён на +{Math.Round(additionalTime.TotalMinutes)} мин.");
+        return OperationResult.Ok(Loc.Pick(
+            $"Таймер продлён на +{Math.Round(additionalTime.TotalMinutes)} мин.",
+            $"Timer extended by +{Math.Round(additionalTime.TotalMinutes)} min."));
     }
 
     public OperationResult Cancel()
@@ -122,7 +127,7 @@ public sealed class TimerService : ITimerService
 
         _logger.Info(nameof(TimerService), "Таймер питания отменён пользователем.");
         StateChanged?.Invoke(this, snapshot);
-        return OperationResult.Ok("Таймер отменён.");
+        return OperationResult.Ok(Loc.Pick("Таймер отменён.", "Timer cancelled."));
     }
 
     private void OnTick(object? _)
@@ -180,12 +185,14 @@ public sealed class TimerService : ITimerService
     private static string FormatReadable(TimeSpan ts)
     {
         int totalMinutes = (int)Math.Ceiling(ts.TotalMinutes);
+        string minUnit = Loc.Pick("мин", "min");
+        string hrUnit = Loc.Pick("ч", "h");
         if (totalMinutes < 60)
-            return $"{totalMinutes} мин";
+            return $"{totalMinutes} {minUnit}";
 
         int hours = totalMinutes / 60;
         int minutes = totalMinutes % 60;
-        return minutes == 0 ? $"{hours} ч" : $"{hours} ч {minutes} мин";
+        return minutes == 0 ? $"{hours} {hrUnit}" : $"{hours} {hrUnit} {minutes} {minUnit}";
     }
 
     public void Dispose()

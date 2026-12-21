@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ControlDeck.App.Helpers;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
 
@@ -174,6 +175,18 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
         _smartShutdownService.StateChanged += OnSmartShutdownStateChanged;
         _powerService.CaffeineStateChanged += OnCaffeineStateChanged;
         _powerService.LidKeepAwakeStateChanged += OnLidStateChanged;
+        Loc.LanguageChanged += OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged(object? sender, string lang)
+    {
+        _dispatcher.Enqueue(() =>
+        {
+            ApplyTimerState(_timerService.CurrentState, notifyReveal: false);
+            ApplySmartShutdownState(_smartShutdownService.CurrentState, notifyWarningReveal: false);
+            ApplyCaffeineState(_powerService.CurrentCaffeineState);
+            ApplyLidState(_powerService.CurrentLidKeepAwakeState);
+        });
     }
 
     public void PresentLateNightSuggestion(IReadOnlyList<DetectedActivity> activities)
@@ -185,7 +198,9 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
         {
             var first = activities[0];
             LateNightDontAskAgain = false;
-            LateNightMessage = $"Идёт {first.Category.ToDisplayName().ToLowerInvariant()} ({first.DisplayTitle}). Вы заработались — лучше пойти отдохнуть, а ваш процесс завершится сам.";
+            LateNightMessage = Loc.Pick(
+                $"Идёт {first.Category.ToDisplayName().ToLowerInvariant()} ({first.DisplayTitle}). Вы заработались — лучше пойти отдохнуть, а ваш процесс завершится сам.",
+                $"Active {first.Category.ToDisplayName().ToLowerInvariant()} ({first.DisplayTitle}). You've been working late — go get some rest while your task finishes on its own.");
             HasLateNightSuggestion = true;
         });
     }
@@ -429,7 +444,7 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
         TimerActionLabel = state.IsActive ? state.Action.ToDisplayName() : string.Empty;
         TimerCountdownText = state.FormatRemaining();
         TimerEndsAtLabel = state.IsActive && state.EndsAt is not null
-            ? $"Сработает в {state.EndsAt.Value.ToLocalTime():HH:mm}"
+            ? Loc.Pick($"Сработает в {state.EndsAt.Value.ToLocalTime():HH:mm}", $"Runs at {state.EndsAt.Value.ToLocalTime():HH:mm}")
             : string.Empty;
 
         if (notifyReveal)
@@ -497,10 +512,12 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
         IsCaffeineActive = state.IsActive;
         CaffeineDescription = state.Mode switch
         {
-            CaffeineDuration.Off => "Система и дисплей переходят в сон по стандартному расписанию.",
-            CaffeineDuration.Indefinite => "Активен бессрочно — экран не гаснет, ПК не уходит в сон.",
-            _ when state.EndsAt is not null => $"Активен до {state.EndsAt.Value.ToLocalTime():HH:mm} — экран не гаснет, ПК не уходит в сон.",
-            _ => "Режим активен."
+            CaffeineDuration.Off => Loc.Pick("Система и дисплей переходят в сон по стандартному расписанию.", "System and display follow your normal sleep schedule."),
+            CaffeineDuration.Indefinite => Loc.Pick("Активен бессрочно — экран не гаснет, ПК не уходит в сон.", "Active indefinitely — display and PC stay awake."),
+            _ when state.EndsAt is not null => Loc.Pick(
+                $"Активен до {state.EndsAt.Value.ToLocalTime():HH:mm} — экран не гаснет, ПК не уходит в сон.",
+                $"Active until {state.EndsAt.Value.ToLocalTime():HH:mm} — display and PC stay awake."),
+            _ => Loc.Pick("Режим активен.", "Mode active.")
         };
     }
 
@@ -512,5 +529,6 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
         _smartShutdownService.StateChanged -= OnSmartShutdownStateChanged;
         _powerService.CaffeineStateChanged -= OnCaffeineStateChanged;
         _powerService.LidKeepAwakeStateChanged -= OnLidStateChanged;
+        Loc.LanguageChanged -= OnLanguageChanged;
     }
 }

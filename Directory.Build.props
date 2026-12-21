@@ -5,10 +5,10 @@
     <LangVersion>latest</LangVersion>
     <Authors>wirty528</Authors>
     <Product>Пульт управления (Control Deck)</Product>
-    <Version>0.1.0-beta</Version>
-    <InformationalVersion>0.1.0-beta</InformationalVersion>
-    <AssemblyVersion>0.1.0.0</AssemblyVersion>
-    <FileVersion>0.1.0.0</FileVersion>
+    <Version>0.2.0-beta</Version>
+    <InformationalVersion>0.2.0-beta</InformationalVersion>
+    <AssemblyVersion>0.2.0.0</AssemblyVersion>
+    <FileVersion>0.2.0.0</FileVersion>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 </Project>

@@ -12,6 +12,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -39,7 +40,7 @@
                     FontSize="15"
                     Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                 <TextBlock
-                    Text="Пульт управления"
+                    Text="{x:Bind Strings.AppTitle, Mode=OneWay}"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     VerticalAlignment="Center" />
             </StackPanel>
@@ -74,7 +75,7 @@
                     BorderThickness="1"
                     CornerRadius="10"
                     Padding="6,2"
-                    ToolTipService.ToolTip="Режим «Не спать» активен"
+                    ToolTipService.ToolTip="{x:Bind Strings.TooltipCaffeine, Mode=OneWay}"
                     VerticalAlignment="Center">
                     <FontIcon Glyph="&#xE706;" FontSize="11" />
                 </Border>
@@ -86,9 +87,9 @@
                     BorderThickness="1"
                     CornerRadius="10"
                     Padding="7,2"
-                    ToolTipService.ToolTip="Игровой эко-режим: снижен приоритет и освобождена память"
+                    ToolTipService.ToolTip="{x:Bind Strings.TooltipEco, Mode=OneWay}"
                     VerticalAlignment="Center">
-                    <TextBlock Text="Эко" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="{x:Bind Strings.BadgeEco, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </Border>
             </StackPanel>
 
@@ -104,7 +105,7 @@
                     Background="Transparent"
                     BorderThickness="0"
                     Padding="8,6"
-                    ToolTipService.ToolTip="Параметры пульта">
+                    ToolTipService.ToolTip="{x:Bind Strings.TooltipSettings, Mode=OneWay}">
                     <FontIcon Glyph="&#xE713;" FontSize="14" />
                 </Button>
 
@@ -114,7 +115,7 @@
                     Background="Transparent"
                     BorderThickness="0"
                     Padding="8,6"
-                    ToolTipService.ToolTip="Скрыть в трей (Esc)">
+                    ToolTipService.ToolTip="{x:Bind Strings.TooltipHide, Mode=OneWay}">
                     <FontIcon Glyph="&#xE921;" FontSize="12" />
                 </Button>
             </StackPanel>
@@ -131,17 +132,17 @@
                 x:Name="ModuleSelectorBar"
                 HorizontalAlignment="Stretch"
                 SelectionChanged="ModuleSelectorBar_SelectionChanged">
-                <SelectorBarItem x:Name="PowerTab" Text="Питание" IsSelected="True">
+                <SelectorBarItem x:Name="PowerTab" Text="{x:Bind Strings.TabPower, Mode=OneWay}" IsSelected="True">
                     <SelectorBarItem.Icon>
                         <FontIcon Glyph="&#xE7E8;" />
                     </SelectorBarItem.Icon>
                 </SelectorBarItem>
-                <SelectorBarItem x:Name="WindowsTab" Text="Окна и задачи">
+                <SelectorBarItem x:Name="WindowsTab" Text="{x:Bind Strings.TabWindows, Mode=OneWay}">
                     <SelectorBarItem.Icon>
                         <FontIcon Glyph="&#xE737;" />
                     </SelectorBarItem.Icon>
                 </SelectorBarItem>
-                <SelectorBarItem x:Name="HardwareTab" Text="Звук и экран">
+                <SelectorBarItem x:Name="HardwareTab" Text="{x:Bind Strings.TabHardware, Mode=OneWay}">
                     <SelectorBarItem.Icon>
                         <FontIcon Glyph="&#xE7F5;" />
                     </SelectorBarItem.Icon>
@@ -149,16 +150,79 @@
             </SelectorBar>
         </Border>
 
+        <!-- OTA Update Available Banner -->
+        <Border
+            x:Name="UpdateBanner"
+            Grid.Row="2"
+            Visibility="{x:Bind ToVisibility(ViewModel.HasAvailableUpdate), Mode=OneWay}"
+            Margin="12,8,12,0"
+            Padding="12,10"
+            CornerRadius="{ThemeResource ControlCornerRadius}"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+            BorderThickness="1">
+            <StackPanel Spacing="8">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon
+                        Grid.Column="0"
+                        Glyph="&#xE896;"
+                        FontSize="14"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Text="{x:Bind ViewModel.AvailableUpdateBannerText, Mode=OneWay}"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        TextTrimming="CharacterEllipsis"
+                        VerticalAlignment="Center" />
+                </Grid>
+
+                <ProgressBar
+                    Visibility="{x:Bind ToVisibility(ViewModel.IsDownloadingUpdate), Mode=OneWay}"
+                    Minimum="0"
+                    Maximum="100"
+                    Value="{x:Bind ViewModel.UpdateDownloadProgress, Mode=OneWay}" />
+
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="6"
+                    Visibility="{x:Bind ToInvertedVisibility(ViewModel.IsDownloadingUpdate), Mode=OneWay}">
+                    <Button
+                        Content="{x:Bind Strings.UpdateNowButton, Mode=OneWay}"
+                        Style="{StaticResource AccentButtonStyle}"
+                        Command="{x:Bind ViewModel.InstallUpdateNowCommand}"
+                        Padding="10,4"
+                        FontSize="12" />
+                    <Button
+                        Content="{x:Bind Strings.RemindTomorrowButton, Mode=OneWay}"
+                        Command="{x:Bind ViewModel.SnoozeUpdateCommand}"
+                        Padding="10,4"
+                        FontSize="12" />
+                    <Button
+                        Content="{x:Bind Strings.SkipVersionButton, Mode=OneWay}"
+                        Command="{x:Bind ViewModel.SkipUpdateCommand}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="8,4"
+                        FontSize="12" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
         <!-- Module Content Frame -->
         <Frame
             x:Name="ContentFrame"
-            Grid.Row="2"
+            Grid.Row="3"
             IsNavigationStackEnabled="False" />
 
         <!-- Subtle Status Bar -->
         <InfoBar
             x:Name="StatusInfoBar"
-            Grid.Row="3"
+            Grid.Row="4"
             Margin="12,4,12,10"
             IsOpen="{x:Bind ViewModel.IsStatusOpen, Mode=TwoWay}"
             IsClosable="True"
@@ -169,7 +233,7 @@
         <views:OnboardingView
             x:Name="OnboardingHost"
             Grid.Row="1"
-            Grid.RowSpan="3"
+            Grid.RowSpan="4"
             Visibility="Collapsed" />
     </Grid>
 </Window>

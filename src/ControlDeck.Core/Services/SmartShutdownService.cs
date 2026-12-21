@@ -1,3 +1,4 @@
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Logging;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
@@ -152,7 +153,7 @@ public sealed class SmartShutdownService : ISmartShutdownService
                     SmartShutdownPhase.AwaitingConfirmation,
                     targetAction,
                     detected,
-                    "Проверьте найденные процессы. Если всё верно — подтвердите запуск.",
+                    Loc.Pick("Проверьте найденные процессы. Если всё верно — подтвердите запуск.", "Review detected tasks. Confirm to start monitoring."),
                     0,
                     0,
                     _idleConfirmThresholdSeconds);
@@ -164,7 +165,7 @@ public sealed class SmartShutdownService : ISmartShutdownService
                     SmartShutdownPhase.NotFound,
                     targetAction,
                     [],
-                    "Активных процессов загрузки или рендеринга не найдено.",
+                    Loc.Pick("Активных процессов загрузки или рендеринга не найдено.", "No active downloads or rendering tasks found."),
                     0,
                     0,
                     _idleConfirmThresholdSeconds);
@@ -253,7 +254,9 @@ public sealed class SmartShutdownService : ISmartShutdownService
                 SmartShutdownPhase.Monitoring,
                 targetAction,
                 selectedActivities.ToList(),
-                $"Отслеживание запущено. После завершения выполнится: {targetAction.ToDisplayName()}.",
+                Loc.Pick(
+                    $"Отслеживание запущено. После завершения выполнится: {targetAction.ToDisplayName()}.",
+                    $"Monitoring active. Will run {targetAction.ToDisplayName()} when complete."),
                 0,
                 0,
                 _idleConfirmThresholdSeconds);
@@ -279,7 +282,7 @@ public sealed class SmartShutdownService : ISmartShutdownService
 
         _logger.Info(nameof(SmartShutdownService), "Сценарий умного выключения отменён.");
         StateChanged?.Invoke(this, CurrentState);
-        return OperationResult.Ok("Умное выключение отменено.");
+        return OperationResult.Ok(Loc.Pick("Умное выключение отменено.", "Smart shutdown cancelled."));
     }
 
     private List<DetectedActivity> AnalyzeCandidates(
@@ -337,30 +340,34 @@ public sealed class SmartShutdownService : ISmartShutdownService
             ActivityCategory? category = null;
             string? reason = null;
 
+            string mbps = Loc.Pick("МБ/с", "MB/s");
+            string writeLabel = Loc.Pick("запись", "write");
+            string netLabel = Loc.Pick("сеть", "net");
+
             if (linkedFile is not null)
             {
                 category = ActivityCategory.Downloading;
                 matchedFilePaths.Add(linkedFile.FullPath);
                 reason = writeMBps >= 0.1
-                    ? $"Загрузка файла {linkedFile.FileName} ({writeMBps:F1} МБ/с)"
-                    : $"Активный файл загрузки: {linkedFile.FileName}";
+                    ? Loc.Pick($"Загрузка файла {linkedFile.FileName} ({writeMBps:F1} {mbps})", $"Downloading {linkedFile.FileName} ({writeMBps:F1} {mbps})")
+                    : Loc.Pick($"Активный файл загрузки: {linkedFile.FileName}", $"Active download file: {linkedFile.FileName}");
             }
             else if (isKnownRenderer && (cpuPercent >= 10.0 || writeMBps >= 0.4))
             {
                 category = ActivityCategory.RenderingOrProcessing;
-                reason = $"Рендеринг / обработка • CPU {cpuPercent:0}% • запись {writeMBps:F1} МБ/с";
+                reason = $"{ActivityCategory.RenderingOrProcessing.ToDisplayName()} • CPU {cpuPercent:0}% • {writeLabel} {writeMBps:F1} {mbps}";
             }
             else if (isKnownArchive && (cpuPercent >= 10.0 || writeMBps >= 0.5))
             {
                 category = ActivityCategory.FileTransferOrArchive;
-                reason = $"Архивация / передача • CPU {cpuPercent:0}% • запись {writeMBps:F1} МБ/с";
+                reason = $"{ActivityCategory.FileTransferOrArchive.ToDisplayName()} • CPU {cpuPercent:0}% • {writeLabel} {writeMBps:F1} {mbps}";
             }
             else if (isKnownDownloader && (writeMBps >= 0.15 || (systemNetRxMBps >= 0.4 && writeMBps >= 0.06)))
             {
                 category = ActivityCategory.Downloading;
                 reason = systemNetRxMBps >= 0.2
-                    ? $"Загрузка • запись {writeMBps:F1} МБ/с • сеть {systemNetRxMBps:F1} МБ/с"
-                    : $"Загрузка • запись на диск {writeMBps:F1} МБ/с";
+                    ? $"{ActivityCategory.Downloading.ToDisplayName()} • {writeLabel} {writeMBps:F1} {mbps} • {netLabel} {systemNetRxMBps:F1} {mbps}"
+                    : $"{ActivityCategory.Downloading.ToDisplayName()} • {writeLabel} {writeMBps:F1} {mbps}";
             }
             else if (!string.Equals(normalizedName, "explorer", StringComparison.OrdinalIgnoreCase) &&
                      (cpuPercent >= 22.0 || writeMBps >= 3.0))
@@ -368,12 +375,12 @@ public sealed class SmartShutdownService : ISmartShutdownService
                 category = writeMBps >= 3.0 && cpuPercent < 20.0
                     ? ActivityCategory.FileTransferOrArchive
                     : ActivityCategory.RenderingOrProcessing;
-                reason = $"Активная обработка • CPU {cpuPercent:0}% • запись {writeMBps:F1} МБ/с";
+                reason = $"{category.Value.ToDisplayName()} • CPU {cpuPercent:0}% • {writeLabel} {writeMBps:F1} {mbps}";
             }
             else if (string.Equals(normalizedName, "explorer", StringComparison.OrdinalIgnoreCase) && writeMBps >= 5.0)
             {
                 category = ActivityCategory.FileTransferOrArchive;
-                reason = $"Копирование файлов • запись {writeMBps:F1} МБ/с";
+                reason = $"{Loc.Pick("Копирование файлов", "File copy")} • {writeLabel} {writeMBps:F1} {mbps}";
             }
 
             if (category is not null && reason is not null)
@@ -452,15 +459,19 @@ public sealed class SmartShutdownService : ISmartShutdownService
             var trackedFile = items.FirstOrDefault(static i => !string.IsNullOrEmpty(i.TrackedFilePath))?.TrackedFilePath;
             var allPids = items.Select(static i => i.ProcessId).Where(static id => id > 0).Distinct().ToList();
 
+            string mbps = Loc.Pick("МБ/с", "MB/s");
+            string writeLabel = Loc.Pick("запись", "write");
+            string netLabel = Loc.Pick("сеть", "net");
+
             string summary = trackedFile is not null
-                ? $"Загрузка файла {Path.GetFileName(trackedFile)} ({totalWrite:F1} МБ/с)"
+                ? Loc.Pick($"Загрузка файла {Path.GetFileName(trackedFile)} ({totalWrite:F1} {mbps})", $"Downloading {Path.GetFileName(trackedFile)} ({totalWrite:F1} {mbps})")
                 : primary.Category == ActivityCategory.Downloading && systemNetRxMBps >= 0.2
-                    ? $"{primary.Category.ToDisplayName()} • запись {totalWrite:F1} МБ/с • сеть {systemNetRxMBps:F1} МБ/с"
-                    : $"{primary.Category.ToDisplayName()} • CPU {totalCpu:0}% • запись {totalWrite:F1} МБ/с";
+                    ? $"{primary.Category.ToDisplayName()} • {writeLabel} {totalWrite:F1} {mbps} • {netLabel} {systemNetRxMBps:F1} {mbps}"
+                    : $"{primary.Category.ToDisplayName()} • CPU {totalCpu:0}% • {writeLabel} {totalWrite:F1} {mbps}";
 
             if (allPids.Count > 1)
             {
-                summary += $" ({allPids.Count} проц.)";
+                summary += Loc.Pick($" ({allPids.Count} проц.)", $" ({allPids.Count} proc.)");
             }
 
             grouped.Add(primary with
@@ -617,9 +628,11 @@ public sealed class SmartShutdownService : ISmartShutdownService
                 if (processActive)
                     anyActive = true;
 
+                string mbps = Loc.Pick("МБ/с", "MB/s");
+                string writeLabel = Loc.Pick("запись", "write");
                 string liveSummary = processActive
-                    ? $"{item.Category.ToDisplayName()} • CPU {cpu:0}% • запись {writeMBps:F1} МБ/с"
-                    : $"Ожидание простоя • CPU {cpu:0}% • запись {writeMBps:F2} МБ/с";
+                    ? $"{item.Category.ToDisplayName()} • CPU {cpu:0}% • {writeLabel} {writeMBps:F1} {mbps}"
+                    : $"{Loc.Pick("Ожидание простоя", "Waiting for idle")} • CPU {cpu:0}% • {writeLabel} {writeMBps:F2} {mbps}";
 
                 updatedActivities.Add(item with
                 {
@@ -653,7 +666,9 @@ public sealed class SmartShutdownService : ISmartShutdownService
                     SmartShutdownPhase.WarningCountdown,
                     _state.TargetAction,
                     updatedActivities,
-                    $"Задачи завершены! ПК выполнит «{_state.TargetAction.ToDisplayName()}» через {_warningDurationSeconds} сек.",
+                    Loc.Pick(
+                        $"Задачи завершены! ПК выполнит «{_state.TargetAction.ToDisplayName()}» через {_warningDurationSeconds} сек.",
+                        $"Tasks finished! PC will run {_state.TargetAction.ToDisplayName()} in {_warningDurationSeconds}s."),
                     _warningDurationSeconds,
                     threshold,
                     threshold);
@@ -666,8 +681,12 @@ public sealed class SmartShutdownService : ISmartShutdownService
             else
             {
                 string detail = anyActive
-                    ? $"Отслеживание активно — ПК выполнит «{_state.TargetAction.ToDisplayName()}» после завершения."
-                    : $"Активность стихла — подтверждение завершения ({nextIdleSeconds}/{threshold} сек)…";
+                    ? Loc.Pick(
+                        $"Отслеживание активно — ПК выполнит «{_state.TargetAction.ToDisplayName()}» после завершения.",
+                        $"Monitoring active — PC will run {_state.TargetAction.ToDisplayName()} when done.")
+                    : Loc.Pick(
+                        $"Активность стихла — подтверждение завершения ({nextIdleSeconds}/{threshold} сек)…",
+                        $"Activity stopped — confirming completion ({nextIdleSeconds}/{threshold}s)…");
 
                 _state = _state with
                 {
@@ -713,7 +732,9 @@ public sealed class SmartShutdownService : ISmartShutdownService
                 _state = _state with
                 {
                     WarningSecondsRemaining = nextRemaining,
-                    StatusDetail = $"Задачи завершены! ПК выполнит «{_state.TargetAction.ToDisplayName()}» через {nextRemaining} сек."
+                    StatusDetail = Loc.Pick(
+                        $"Задачи завершены! ПК выполнит «{_state.TargetAction.ToDisplayName()}» через {nextRemaining} сек.",
+                        $"Tasks finished! PC will run {_state.TargetAction.ToDisplayName()} in {nextRemaining}s.")
                 };
                 stateToPublish = _state;
             }

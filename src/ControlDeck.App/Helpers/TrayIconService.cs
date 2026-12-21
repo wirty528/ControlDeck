@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using ControlDeck.Core.Interop;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Logging;
 using Microsoft.Win32;
 
@@ -207,28 +208,32 @@ public sealed class TrayIconService : IDisposable
                 hMenu,
                 NativeWindowMethods.MF_STRING,
                 MenuToggleId,
-                visible ? "Скрыть Пульт управления" : "Открыть Пульт управления");
+                visible
+                    ? Loc.Pick("Скрыть Пульт управления", "Hide Control Deck")
+                    : Loc.Pick("Открыть Пульт управления", "Open Control Deck"));
 
             NativeWindowMethods.AppendMenu(hMenu, NativeWindowMethods.MF_SEPARATOR, 0, null);
 
             if (smartArmed)
             {
-                NativeWindowMethods.AppendMenu(hMenu, NativeWindowMethods.MF_STRING, MenuCancelSmartShutdownId, "Отменить умное выключение");
+                NativeWindowMethods.AppendMenu(hMenu, NativeWindowMethods.MF_STRING, MenuCancelSmartShutdownId,
+                    Loc.Pick("Отменить умное выключение", "Cancel smart shutdown"));
             }
 
             if (timerActive)
             {
                 string label = string.IsNullOrWhiteSpace(timerSummary)
-                    ? "Отменить активный таймер"
-                    : $"Отменить таймер ({timerSummary})";
+                    ? Loc.Pick("Отменить активный таймер", "Cancel active timer")
+                    : Loc.Pick($"Отменить таймер ({timerSummary})", $"Cancel timer ({timerSummary})");
                 NativeWindowMethods.AppendMenu(hMenu, NativeWindowMethods.MF_STRING, MenuCancelTimerId, label);
             }
 
             uint caffeineFlags = NativeWindowMethods.MF_STRING | (caffeineActive ? NativeWindowMethods.MF_CHECKED : 0u);
-            NativeWindowMethods.AppendMenu(hMenu, caffeineFlags, MenuToggleCaffeineId, "Не уходить в сон (Caffeine)");
+            NativeWindowMethods.AppendMenu(hMenu, caffeineFlags, MenuToggleCaffeineId,
+                Loc.Pick("Не уходить в сон (Caffeine)", "Keep awake (Caffeine)"));
 
             NativeWindowMethods.AppendMenu(hMenu, NativeWindowMethods.MF_SEPARATOR, 0, null);
-            NativeWindowMethods.AppendMenu(hMenu, NativeWindowMethods.MF_STRING, MenuExitId, "Выход");
+            NativeWindowMethods.AppendMenu(hMenu, NativeWindowMethods.MF_STRING, MenuExitId, Loc.Pick("Выход", "Exit"));
 
             NativeWindowMethods.GetCursorPos(out var pt);
             NativeWindowMethods.SetForegroundWindow(_hwnd);

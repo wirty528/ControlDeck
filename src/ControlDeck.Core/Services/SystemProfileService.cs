@@ -2,6 +2,7 @@ using System.Management;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using ControlDeck.Core.Interop;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Logging;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
@@ -65,20 +66,20 @@ public sealed partial class SystemProfileService : ISystemProfileService
         if (formFactor.HasLid || role == (int)NativePowerMethods.PowerPlatformRole.Mobile)
         {
             category = DeviceCategory.Laptop;
-            deviceTypeName = "Ноутбук";
-            deviceSubtitle = "Доступны функции батареи и крышки";
+            deviceTypeName = Loc.Pick("Ноутбук", "Laptop");
+            deviceSubtitle = Loc.Pick("Доступны функции батареи и крышки", "Battery and lid controls enabled");
         }
         else if (role == (int)NativePowerMethods.PowerPlatformRole.Slate)
         {
             category = DeviceCategory.Tablet;
-            deviceTypeName = "Планшет Windows";
-            deviceSubtitle = "Доступен контроль батареи";
+            deviceTypeName = Loc.Pick("Планшет Windows", "Windows Tablet");
+            deviceSubtitle = Loc.Pick("Доступен контроль батареи", "Battery controls enabled");
         }
         else
         {
             category = DeviceCategory.Desktop;
-            deviceTypeName = "Настольный ПК";
-            deviceSubtitle = "Ноутбучные параметры скрыты";
+            deviceTypeName = Loc.Pick("Настольный ПК", "Desktop PC");
+            deviceSubtitle = Loc.Pick("Ноутбучные параметры скрыты", "Laptop-only controls hidden");
         }
 
         ct.ThrowIfCancellationRequested();
@@ -88,6 +89,7 @@ public sealed partial class SystemProfileService : ISystemProfileService
         string ram = ReadRamSummary();
         string storage = ReadStorageSummary();
         string windowsVersion = ReadWindowsVersion();
+        string systemLanguage = Loc.GetSystemLanguageDisplay();
 
         return new SystemProfileInfo(
             category,
@@ -98,6 +100,7 @@ public sealed partial class SystemProfileService : ISystemProfileService
             ram,
             storage,
             windowsVersion,
+            systemLanguage,
             formFactor);
     }
 
@@ -180,15 +183,17 @@ public sealed partial class SystemProfileService : ISystemProfileService
                 .ToList();
 
             if (drives.Count == 0)
-                return "Не определено";
+                return Loc.Pick("Не определено", "Unknown");
 
             const double bytesPerGb = 1024.0 * 1024.0 * 1024.0;
             double totalGb = drives.Sum(static d => d.TotalSize / bytesPerGb);
 
-            string countWord = GetDiskWord(drives.Count);
+            string countWord = Loc.IsRussian ? GetDiskWord(drives.Count) : (drives.Count == 1 ? "drive" : "drives");
+            string tbUnit = Loc.Pick("ТБ", "TB");
+            string gbUnit = Loc.Pick("ГБ", "GB");
             string totalText = totalGb >= 1000.0
-                ? $"{totalGb / 1024.0:F1} ТБ"
-                : $"{Math.Round(totalGb):0} ГБ";
+                ? $"{totalGb / 1024.0:F1} {tbUnit}"
+                : $"{Math.Round(totalGb):0} {gbUnit}";
 
             var sysRoot = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
             var sysDrive = drives.FirstOrDefault(d => string.Equals(d.Name, sysRoot, StringComparison.OrdinalIgnoreCase))
@@ -197,10 +202,11 @@ public sealed partial class SystemProfileService : ISystemProfileService
             string sysLabel = sysDrive.Name.TrimEnd('\\');
             double sysFreeGb = sysDrive.AvailableFreeSpace / bytesPerGb;
             string freeText = sysFreeGb >= 1000.0
-                ? $"{sysFreeGb / 1024.0:F1} ТБ"
-                : $"{Math.Round(sysFreeGb):0} ГБ";
+                ? $"{sysFreeGb / 1024.0:F1} {tbUnit}"
+                : $"{Math.Round(sysFreeGb):0} {gbUnit}";
 
-            return $"{drives.Count} {countWord} • {totalText} ({sysLabel} свободно {freeText})";
+            string freeWord = Loc.Pick("свободно", "free");
+            return $"{drives.Count} {countWord} • {totalText} ({sysLabel} {freeWord} {freeText})";
         }
         catch (Exception ex)
         {
@@ -264,11 +270,12 @@ public sealed partial class SystemProfileService : ISystemProfileService
         const double bytesPerGb = 1024.0 * 1024.0 * 1024.0;
         double gb = totalBytes / bytesPerGb;
         double rounded = Math.Round(gb);
+        string unit = Loc.Pick("ГБ", "GB");
 
         if (Math.Abs(gb - rounded) <= 0.4)
-            return $"{rounded:0} ГБ";
+            return $"{rounded:0} {unit}";
 
-        return $"{gb:F1} ГБ";
+        return $"{gb:F1} {unit}";
     }
 
     public static string FormatWindowsVersion(string? productName, string? displayVersion, string? buildNumber)
@@ -286,7 +293,7 @@ public sealed partial class SystemProfileService : ISystemProfileService
         if (!string.IsNullOrWhiteSpace(displayVersion))
             parts.Add(displayVersion.Trim());
         if (hasBuild)
-            parts.Add($"сборка {build}");
+            parts.Add($"{Loc.Pick("сборка", "build")} {build}");
 
         return parts.Count > 0 ? $"{name} ({string.Join(" • ", parts)})" : name;
     }

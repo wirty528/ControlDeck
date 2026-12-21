@@ -13,6 +13,13 @@ public enum BackdropPreference
     MicaAlt = 1
 }
 
+public enum AppLanguagePreference
+{
+    System = 0,
+    Russian = 1,
+    English = 2
+}
+
 public sealed class HotkeyConfig
 {
     public bool Win { get; set; } = true;
@@ -86,6 +93,7 @@ public sealed class AppSettings
     public bool AlwaysOnTop { get; set; } = true;
     public AppThemePreference Theme { get; set; } = AppThemePreference.System;
     public BackdropPreference Backdrop { get; set; } = BackdropPreference.MicaAlt;
+    public AppLanguagePreference Language { get; set; } = AppLanguagePreference.System;
     public int SoftCloseTimeoutSeconds { get; set; } = 4;
     public PowerAction DefaultTimerAction { get; set; } = PowerAction.Shutdown;
     public bool StartWithWindows { get; set; } = true;
@@ -94,6 +102,9 @@ public sealed class AppSettings
     public bool LateNightSuggestionsEnabled { get; set; } = true;
     public int LateNightStartHour { get; set; } = 23;
     public bool GameOptimizationEnabled { get; set; } = true;
+    public bool AutoCheckUpdates { get; set; } = true;
+    public string? SkippedUpdateVersion { get; set; }
+    public DateTimeOffset? UpdateSnoozedUntilUtc { get; set; }
     public uint? SavedLidAcAction { get; set; }
     public uint? SavedLidDcAction { get; set; }
     public List<string> WhitelistProcesses { get; set; } =

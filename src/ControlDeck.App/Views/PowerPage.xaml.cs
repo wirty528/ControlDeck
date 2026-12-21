@@ -1,5 +1,6 @@
 using ControlDeck.App.Helpers;
 using ControlDeck.App.ViewModels;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -13,6 +14,7 @@ public sealed partial class PowerPage : Page
     private readonly MainWindow _mainWindow;
 
     public PowerViewModel ViewModel { get; }
+    public AppStrings Strings => AppStrings.Instance;
 
     public PowerPage()
     {
@@ -67,19 +69,19 @@ public sealed partial class PowerPage : Page
         try
         {
             string title = action == PowerAction.Shutdown
-                ? "Выключить компьютер?"
-                : "Перезагрузить компьютер?";
+                ? Loc.Pick("Выключить компьютер?", "Shut down your PC?")
+                : Loc.Pick("Перезагрузить компьютер?", "Restart your PC?");
 
             string body = action == PowerAction.Shutdown
-                ? "Несохранённые данные в открытых программах могут быть потеряны."
-                : "Компьютер закроет все программы и выполнит перезагрузку.";
+                ? Loc.Pick("Несохранённые данные в открытых программах могут быть потеряны.", "Unsaved work in open apps may be lost.")
+                : Loc.Pick("Компьютер закроет все программы и выполнит перезагрузку.", "Windows will close all apps and restart.");
 
             var dialog = new ContentDialog
             {
                 Title = title,
                 Content = body,
                 PrimaryButtonText = action.ToDisplayName(),
-                CloseButtonText = "Отмена",
+                CloseButtonText = Loc.Pick("Отмена", "Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = XamlRoot,
                 RequestedTheme = ActualTheme

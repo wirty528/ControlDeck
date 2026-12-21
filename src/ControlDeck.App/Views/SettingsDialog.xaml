@@ -3,9 +3,9 @@
     x:Class="ControlDeck.App.Views.SettingsDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Параметры пульта"
-    PrimaryButtonText="Сохранить"
-    CloseButtonText="Отмена"
+    Title="{x:Bind Strings.SettingsTitle, Mode=OneWay}"
+    PrimaryButtonText="{x:Bind Strings.Save, Mode=OneWay}"
+    CloseButtonText="{x:Bind Strings.Cancel, Mode=OneWay}"
     DefaultButton="Primary">
 
     <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto">
@@ -13,7 +13,7 @@
 
             <!-- Hotkey Section -->
             <StackPanel Spacing="6">
-                <TextBlock Text="Глобальный хоткей вызова" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind Strings.HotkeySection, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -36,27 +36,27 @@
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     FontSize="12">
-                    <Run Text="Текущая комбинация: " />
+                    <Run Text="{x:Bind Strings.CurrentHotkeyPrefix, Mode=OneWay}" />
                     <Run Text="{x:Bind ViewModel.HotkeyPreview, Mode=OneWay}" FontWeight="SemiBold" />
                 </TextBlock>
             </StackPanel>
 
             <!-- Behavior -->
             <StackPanel Spacing="4">
-                <TextBlock Text="Поведение окна" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <ToggleSwitch Header="Скрывать при нажатии Esc" IsOn="{x:Bind ViewModel.HideOnEsc, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
-                <ToggleSwitch Header="Скрывать при потере фокуса" IsOn="{x:Bind ViewModel.HideOnFocusLoss, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
-                <ToggleSwitch Header="Показывать поверх всех окон" IsOn="{x:Bind ViewModel.AlwaysOnTop, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
-                <ToggleSwitch Header="Запускать вместе с Windows (в трее)" IsOn="{x:Bind ViewModel.StartWithWindows, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
-                <ToggleSwitch Header="Ночные предложения умного выключения (после 23:00)" IsOn="{x:Bind ViewModel.LateNightSuggestionsEnabled, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
-                <ToggleSwitch Header="Игровой режим (экономия RAM и CPU)" IsOn="{x:Bind ViewModel.GameOptimizationEnabled, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
+                <TextBlock Text="{x:Bind Strings.WindowBehaviorSection, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <ToggleSwitch Header="{x:Bind Strings.HideOnEscHeader, Mode=OneWay}" IsOn="{x:Bind ViewModel.HideOnEsc, Mode=TwoWay}" OnContent="{x:Bind Strings.On, Mode=OneWay}" OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
+                <ToggleSwitch Header="{x:Bind Strings.HideOnFocusLossHeader, Mode=OneWay}" IsOn="{x:Bind ViewModel.HideOnFocusLoss, Mode=TwoWay}" OnContent="{x:Bind Strings.On, Mode=OneWay}" OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
+                <ToggleSwitch Header="{x:Bind Strings.AlwaysOnTopHeader, Mode=OneWay}" IsOn="{x:Bind ViewModel.AlwaysOnTop, Mode=TwoWay}" OnContent="{x:Bind Strings.On, Mode=OneWay}" OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
+                <ToggleSwitch Header="{x:Bind Strings.StartWithWindowsHeader, Mode=OneWay}" IsOn="{x:Bind ViewModel.StartWithWindows, Mode=TwoWay}" OnContent="{x:Bind Strings.On, Mode=OneWay}" OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
+                <ToggleSwitch Header="{x:Bind Strings.LateNightToggleHeader, Mode=OneWay}" IsOn="{x:Bind ViewModel.LateNightSuggestionsEnabled, Mode=TwoWay}" OnContent="{x:Bind Strings.On, Mode=OneWay}" OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
+                <ToggleSwitch Header="{x:Bind Strings.GameOptToggleHeader, Mode=OneWay}" IsOn="{x:Bind ViewModel.GameOptimizationEnabled, Mode=TwoWay}" OnContent="{x:Bind Strings.On, Mode=OneWay}" OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
             </StackPanel>
 
             <!-- Taskbar visibility -->
             <StackPanel Spacing="6">
-                <TextBlock Text="Доступ из панели задач" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind Strings.TaskbarAccessSection, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                 <Button
-                    Content="Закрепить значок в панели задач"
+                    Content="{x:Bind Strings.PinTrayButton, Mode=OneWay}"
                     Click="PinTrayIcon_Click" />
                 <TextBlock
                     x:Name="PinStatusText"
@@ -68,7 +68,7 @@
 
             <!-- Soft close wait -->
             <StackPanel Spacing="6">
-                <TextBlock Text="Ожидание мягкого закрытия окон (сек)" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind Strings.SoftCloseWaitHeader, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                 <NumberBox
                     Value="{x:Bind ViewModel.SoftCloseTimeoutSeconds, Mode=TwoWay}"
                     Minimum="2"
@@ -78,9 +78,19 @@
                     HorizontalAlignment="Left" />
             </StackPanel>
 
-            <!-- Appearance -->
+            <!-- Appearance & Language -->
             <StackPanel Spacing="8">
-                <TextBlock Text="Оформление Windows 11" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind Strings.AppearanceSection, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+
+                <ComboBox
+                    Header="{x:Bind Strings.LanguageHeader, Mode=OneWay}"
+                    HorizontalAlignment="Stretch"
+                    SelectedIndex="{x:Bind ViewModel.SelectedLanguageIndex, Mode=TwoWay}">
+                    <ComboBoxItem Content="{x:Bind Strings.LanguageSystem, Mode=OneWay}" />
+                    <ComboBoxItem Content="Русский" />
+                    <ComboBoxItem Content="English" />
+                </ComboBox>
+
                 <Grid ColumnSpacing="10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -89,17 +99,17 @@
 
                     <ComboBox
                         Grid.Column="0"
-                        Header="Тема"
+                        Header="{x:Bind Strings.ThemeHeader, Mode=OneWay}"
                         HorizontalAlignment="Stretch"
                         SelectedIndex="{x:Bind ViewModel.SelectedThemeIndex, Mode=TwoWay}">
-                        <ComboBoxItem Content="Системная" />
-                        <ComboBoxItem Content="Светлая" />
-                        <ComboBoxItem Content="Тёмная" />
+                        <ComboBoxItem Content="{x:Bind Strings.ThemeSystem, Mode=OneWay}" />
+                        <ComboBoxItem Content="{x:Bind Strings.ThemeLight, Mode=OneWay}" />
+                        <ComboBoxItem Content="{x:Bind Strings.ThemeDark, Mode=OneWay}" />
                     </ComboBox>
 
                     <ComboBox
                         Grid.Column="1"
-                        Header="Материал фона"
+                        Header="{x:Bind Strings.BackdropHeader, Mode=OneWay}"
                         HorizontalAlignment="Stretch"
                         SelectedIndex="{x:Bind ViewModel.SelectedBackdropIndex, Mode=TwoWay}">
                         <ComboBoxItem Content="Mica Base" />
@@ -108,15 +118,49 @@
                 </Grid>
             </StackPanel>
 
+            <!-- OTA Updates -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Bind Strings.UpdatesSection, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <ToggleSwitch
+                    Header="{x:Bind Strings.AutoCheckUpdatesHeader, Mode=OneWay}"
+                    IsOn="{x:Bind ViewModel.AutoCheckUpdates, Mode=TwoWay}"
+                    OnContent="{x:Bind Strings.On, Mode=OneWay}"
+                    OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                    <Run Text="{x:Bind Strings.CurrentVersionPrefix, Mode=OneWay}" />
+                    <Run Text="{x:Bind ViewModel.CurrentVersion}" FontWeight="SemiBold" />
+                </TextBlock>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button
+                        x:Name="CheckUpdatesButton"
+                        Content="{x:Bind Strings.CheckUpdatesButton, Mode=OneWay}"
+                        Click="CheckUpdates_Click" />
+                    <Button
+                        x:Name="InstallUpdateButton"
+                        Content="{x:Bind Strings.UpdateNowButton, Mode=OneWay}"
+                        Style="{StaticResource AccentButtonStyle}"
+                        Visibility="Collapsed"
+                        Click="InstallUpdate_Click" />
+                </StackPanel>
+                <TextBlock
+                    x:Name="UpdateStatusText"
+                    FontSize="12"
+                    Visibility="Collapsed"
+                    TextWrapping="Wrap"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
             <!-- Diagnostics -->
             <StackPanel Spacing="6">
-                <TextBlock Text="Файлы конфигурации и журнал" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind Strings.DiagnosticsSection, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                 <HyperlinkButton
-                    Content="Открыть папку настроек и логов"
+                    Content="{x:Bind Strings.OpenConfigFolder, Mode=OneWay}"
                     Click="OpenConfigFolder_Click"
                     Padding="0" />
                 <HyperlinkButton
-                    Content="Показать экран определения устройства снова"
+                    Content="{x:Bind Strings.ReplayOnboarding, Mode=OneWay}"
                     Click="ReplayOnboarding_Click"
                     Padding="0" />
             </StackPanel>

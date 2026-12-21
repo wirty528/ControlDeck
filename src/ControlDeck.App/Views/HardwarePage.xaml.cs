@@ -1,3 +1,4 @@
+using ControlDeck.App.Helpers;
 using ControlDeck.App.ViewModels;
 using ControlDeck.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,7 @@ public sealed partial class HardwarePage : Page
     private readonly MainWindow _mainWindow;
 
     public HardwareViewModel ViewModel { get; }
+    public AppStrings Strings => AppStrings.Instance;
 
     public HardwarePage()
     {

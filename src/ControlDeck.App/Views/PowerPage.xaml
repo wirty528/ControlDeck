@@ -22,7 +22,7 @@
                 <StackPanel Spacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE708;" FontSize="15" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Вы заработались — пора отдохнуть" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Text="{x:Bind Strings.LateNightHeader, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                     </StackPanel>
 
                     <TextBlock
@@ -32,7 +32,7 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
                     <CheckBox
-                        Content="Больше не предлагать"
+                        Content="{x:Bind Strings.DontAskAgain, Mode=OneWay}"
                         IsChecked="{x:Bind ViewModel.LateNightDontAskAgain, Mode=TwoWay}"
                         FontSize="12"
                         MinWidth="0" />
@@ -47,12 +47,12 @@
                             Grid.Column="0"
                             HorizontalAlignment="Stretch"
                             Style="{StaticResource AccentButtonStyle}"
-                            Content="Включить умное выключение"
+                            Content="{x:Bind Strings.EnableSmartShutdown, Mode=OneWay}"
                             Command="{x:Bind ViewModel.AcceptLateNightSuggestionCommand}" />
 
                         <Button
                             Grid.Column="1"
-                            Content="Отказаться"
+                            Content="{x:Bind Strings.Decline, Mode=OneWay}"
                             Command="{x:Bind ViewModel.DeclineLateNightSuggestionCommand}" />
                     </Grid>
                 </StackPanel>
@@ -60,7 +60,7 @@
 
             <!-- Instant Power Actions -->
             <StackPanel Spacing="4">
-                <TextBlock Text="Мгновенные действия" Style="{StaticResource DeckSectionHeaderStyle}" />
+                <TextBlock Text="{x:Bind Strings.InstantActionsHeader, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
                 <Grid ColumnSpacing="8" RowSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -79,7 +79,7 @@
                         CommandParameter="Lock">
                         <StackPanel Spacing="6" HorizontalAlignment="Center">
                             <FontIcon Glyph="&#xE72E;" FontSize="18" />
-                            <TextBlock Text="Блокировка" FontSize="12" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Bind Strings.ActionLock, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Button>
 
@@ -90,7 +90,7 @@
                         CommandParameter="Sleep">
                         <StackPanel Spacing="6" HorizontalAlignment="Center">
                             <FontIcon Glyph="&#xE708;" FontSize="18" />
-                            <TextBlock Text="Сон" FontSize="12" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Bind Strings.ActionSleep, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Button>
 
@@ -101,7 +101,7 @@
                         CommandParameter="Hibernate">
                         <StackPanel Spacing="6" HorizontalAlignment="Center">
                             <FontIcon Glyph="&#xE823;" FontSize="18" />
-                            <TextBlock Text="Гибернация" FontSize="12" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Bind Strings.ActionHibernate, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Button>
 
@@ -112,7 +112,7 @@
                         CommandParameter="SignOut">
                         <StackPanel Spacing="6" HorizontalAlignment="Center">
                             <FontIcon Glyph="&#xF3B1;" FontSize="18" />
-                            <TextBlock Text="Выход" FontSize="12" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Bind Strings.ActionSignOut, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Button>
 
@@ -121,10 +121,10 @@
                         Style="{StaticResource DeckActionTileButtonStyle}"
                         Command="{x:Bind ViewModel.ExecuteInstantActionCommand}"
                         CommandParameter="Restart"
-                        ToolTipService.ToolTip="Запросит подтверждение">
+                        ToolTipService.ToolTip="{x:Bind Strings.TooltipConfirmRequired, Mode=OneWay}">
                         <StackPanel Spacing="6" HorizontalAlignment="Center">
                             <FontIcon Glyph="&#xE777;" FontSize="18" />
-                            <TextBlock Text="Перезагрузка" FontSize="12" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Bind Strings.ActionRestart, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Button>
 
@@ -133,18 +133,18 @@
                         Style="{StaticResource DeckActionTileButtonStyle}"
                         Command="{x:Bind ViewModel.ExecuteInstantActionCommand}"
                         CommandParameter="Shutdown"
-                        ToolTipService.ToolTip="Запросит подтверждение">
+                        ToolTipService.ToolTip="{x:Bind Strings.TooltipConfirmRequired, Mode=OneWay}">
                         <StackPanel Spacing="6" HorizontalAlignment="Center">
                             <FontIcon Glyph="&#xE7E8;" FontSize="18" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                            <TextBlock Text="Выключение" FontSize="12" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Bind Strings.ActionShutdown, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Button>
                 </Grid>
             </StackPanel>
 
-            <!-- Smart Shutdown Scenario (Downloads / Rendering Auto-Detect) -->
+            <!-- Smart Shutdown Scenario -->
             <StackPanel Spacing="4">
-                <TextBlock Text="Сценарий умного выключения" Style="{StaticResource DeckSectionHeaderStyle}" />
+                <TextBlock Text="{x:Bind Strings.SmartShutdownSection, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
 
                 <!-- 1. Idle State -->
                 <Border
@@ -158,9 +158,9 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="Выключение после загрузки / рендера" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind Strings.SmartIdleTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                                 <TextBlock
-                                    Text="Найдёт активный процесс и выполнит действие после его завершения"
+                                    Text="{x:Bind Strings.SmartIdleSubtitle, Mode=OneWay}"
                                     FontSize="12"
                                     TextWrapping="Wrap"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -171,9 +171,9 @@
                                 Width="134"
                                 VerticalAlignment="Center"
                                 SelectedIndex="{x:Bind ViewModel.SelectedSmartActionIndex, Mode=TwoWay}">
-                                <ComboBoxItem Content="Выключение" />
-                                <ComboBoxItem Content="Сон" />
-                                <ComboBoxItem Content="Гибернация" />
+                                <ComboBoxItem Content="{x:Bind Strings.ActionShutdown, Mode=OneWay}" />
+                                <ComboBoxItem Content="{x:Bind Strings.ActionSleep, Mode=OneWay}" />
+                                <ComboBoxItem Content="{x:Bind Strings.ActionHibernate, Mode=OneWay}" />
                             </ComboBox>
                         </Grid>
 
@@ -183,7 +183,7 @@
                             Command="{x:Bind ViewModel.StartSmartShutdownScanCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon Glyph="&#xE721;" FontSize="14" />
-                                <TextBlock Text="Выполнить сценарий умного выключения" />
+                                <TextBlock Text="{x:Bind Strings.SmartStartButton, Mode=OneWay}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -203,22 +203,22 @@
                         <ProgressRing Width="22" Height="22" IsActive="{x:Bind ViewModel.IsSmartScanning, Mode=OneWay}" VerticalAlignment="Center" />
 
                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="Поиск активных задач…" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind Strings.SmartScanningTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                             <TextBlock
-                                Text="Проверка загрузок, записи на диск и нагрузки CPU"
+                                Text="{x:Bind Strings.SmartScanningSubtitle, Mode=OneWay}"
                                 FontSize="12"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
 
                         <Button
                             Grid.Column="2"
-                            Content="Отмена"
+                            Content="{x:Bind Strings.Cancel, Mode=OneWay}"
                             VerticalAlignment="Center"
                             Command="{x:Bind ViewModel.CancelSmartShutdownCommand}" />
                     </Grid>
                 </Border>
 
-                <!-- 3. Awaiting User Confirmation (Detected Processes Shown In-App) -->
+                <!-- 3. Awaiting User Confirmation -->
                 <Border
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
@@ -228,12 +228,12 @@
                     Visibility="{x:Bind ViewModel.IsSmartAwaitingConfirmation, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Spacing="10">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Найдены активные процессы — всё верно?" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind Strings.SmartConfirmTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                             <TextBlock
                                 FontSize="12"
                                 TextWrapping="Wrap"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                                <Run Text="После подтверждения остальные окна свернутся, а по окончании выполнится: " />
+                                <Run Text="{x:Bind Strings.SmartConfirmPrefix, Mode=OneWay}" />
                                 <Run Text="{x:Bind ViewModel.SmartActionLabel, Mode=OneWay}" FontWeight="SemiBold" />
                             </TextBlock>
                         </StackPanel>
@@ -292,7 +292,7 @@
                                 Command="{x:Bind ViewModel.ConfirmSmartShutdownCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <FontIcon Glyph="&#xE73E;" FontSize="12" />
-                                    <TextBlock Text="Да, запустить" />
+                                    <TextBlock Text="{x:Bind Strings.SmartConfirmYes, Mode=OneWay}" />
                                 </StackPanel>
                             </Button>
 
@@ -300,13 +300,13 @@
                                 Grid.Column="1"
                                 Padding="9,6"
                                 Command="{x:Bind ViewModel.StartSmartShutdownScanCommand}"
-                                ToolTipService.ToolTip="Повторить поиск">
+                                ToolTipService.ToolTip="{x:Bind Strings.TooltipRescan, Mode=OneWay}">
                                 <FontIcon Glyph="&#xE72C;" FontSize="13" />
                             </Button>
 
                             <Button
                                 Grid.Column="2"
-                                Content="Отмена"
+                                Content="{x:Bind Strings.Cancel, Mode=OneWay}"
                                 Command="{x:Bind ViewModel.CancelSmartShutdownCommand}" />
                         </Grid>
                     </StackPanel>
@@ -318,9 +318,9 @@
                     Visibility="{x:Bind ViewModel.IsSmartNotFound, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Spacing="10">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Активных процессов не найдено" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind Strings.SmartNotFoundTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                             <TextBlock
-                                Text="Не обнаружено активного скачивания или рендеринга. Установить обычный таймер выключения?"
+                                Text="{x:Bind Strings.SmartNotFoundBody, Mode=OneWay}"
                                 FontSize="12"
                                 TextWrapping="Wrap"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -337,19 +337,19 @@
                                 Grid.Column="0"
                                 HorizontalAlignment="Stretch"
                                 Style="{StaticResource AccentButtonStyle}"
-                                Content="Установить таймер"
+                                Content="{x:Bind Strings.SmartSetTimer, Mode=OneWay}"
                                 Command="{x:Bind ViewModel.SwitchToDelayedTimerCommand}" />
 
                             <Button
                                 Grid.Column="1"
-                                Content="Ничего не делать"
+                                Content="{x:Bind Strings.SmartDoNothing, Mode=OneWay}"
                                 Command="{x:Bind ViewModel.CancelSmartShutdownCommand}" />
 
                             <Button
                                 Grid.Column="2"
                                 Padding="9,6"
                                 Command="{x:Bind ViewModel.StartSmartShutdownScanCommand}"
-                                ToolTipService.ToolTip="Проверить ещё раз">
+                                ToolTipService.ToolTip="{x:Bind Strings.TooltipRescan, Mode=OneWay}">
                                 <FontIcon Glyph="&#xE72C;" FontSize="13" />
                             </Button>
                         </Grid>
@@ -374,7 +374,7 @@
                             <ProgressRing Width="18" Height="18" IsActive="{x:Bind ViewModel.IsSmartMonitoring, Mode=OneWay}" VerticalAlignment="Center" />
 
                             <StackPanel Grid.Column="1" Spacing="2">
-                                <TextBlock Text="Отслеживание активно" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind Strings.SmartMonitoringTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                                 <TextBlock
                                     Text="{x:Bind ViewModel.SmartStatusDetail, Mode=OneWay}"
                                     FontSize="12"
@@ -416,7 +416,7 @@
                             Command="{x:Bind ViewModel.CancelSmartShutdownCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE711;" FontSize="12" />
-                                <TextBlock Text="Отменить умное выключение" />
+                                <TextBlock Text="{x:Bind Strings.SmartCancelButton, Mode=OneWay}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -439,7 +439,7 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="Процесс завершён!" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind Strings.SmartCompletedTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                                 <TextBlock
                                     Text="{x:Bind ViewModel.SmartStatusDetail, Mode=OneWay}"
                                     FontSize="12"
@@ -462,7 +462,7 @@
                             Command="{x:Bind ViewModel.CancelSmartShutdownCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE711;" FontSize="12" />
-                                <TextBlock Text="Отменить выключение" />
+                                <TextBlock Text="{x:Bind Strings.SmartCancelShutdown, Mode=OneWay}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -517,7 +517,7 @@
 
                         <Button
                             Grid.Column="0"
-                            Content="+15 мин"
+                            Content="{x:Bind Strings.TimerPlus15, Mode=OneWay}"
                             Command="{x:Bind ViewModel.ExtendTimer15MinCommand}" />
 
                         <Button
@@ -527,7 +527,7 @@
                             Command="{x:Bind ViewModel.CancelTimerCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE711;" FontSize="12" />
-                                <TextBlock Text="Отменить таймер" />
+                                <TextBlock Text="{x:Bind Strings.TimerCancel, Mode=OneWay}" />
                             </StackPanel>
                         </Button>
                     </Grid>
@@ -536,7 +536,7 @@
 
             <!-- Delayed Timer Setup -->
             <StackPanel x:Name="DelayedTimerSection" Spacing="4">
-                <TextBlock Text="Отложенный таймер" Style="{StaticResource DeckSectionHeaderStyle}" />
+                <TextBlock Text="{x:Bind Strings.DelayedTimerSection, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
                 <Border Style="{StaticResource DeckCardStyle}">
                     <StackPanel Spacing="12">
                         <Grid ColumnSpacing="10">
@@ -546,9 +546,9 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Действие по истечении" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind Strings.TimerActionHeader, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                                 <TextBlock
-                                    Text="Уведомление придёт за 1 минуту"
+                                    Text="{x:Bind Strings.TimerActionSub, Mode=OneWay}"
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
@@ -557,10 +557,10 @@
                                 Grid.Column="1"
                                 Width="156"
                                 SelectedIndex="{x:Bind ViewModel.SelectedTimerActionIndex, Mode=TwoWay}">
-                                <ComboBoxItem Content="Выключение" />
-                                <ComboBoxItem Content="Перезагрузка" />
-                                <ComboBoxItem Content="Сон" />
-                                <ComboBoxItem Content="Гибернация" />
+                                <ComboBoxItem Content="{x:Bind Strings.ActionShutdown, Mode=OneWay}" />
+                                <ComboBoxItem Content="{x:Bind Strings.ActionRestart, Mode=OneWay}" />
+                                <ComboBoxItem Content="{x:Bind Strings.ActionSleep, Mode=OneWay}" />
+                                <ComboBoxItem Content="{x:Bind Strings.ActionHibernate, Mode=OneWay}" />
                             </ComboBox>
                         </Grid>
 
@@ -573,10 +573,10 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <Button Grid.Column="0" HorizontalAlignment="Stretch" Content="15 мин" Command="{x:Bind ViewModel.StartPresetTimerCommand}" CommandParameter="15" />
-                            <Button Grid.Column="1" HorizontalAlignment="Stretch" Content="30 мин" Command="{x:Bind ViewModel.StartPresetTimerCommand}" CommandParameter="30" />
-                            <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="60 мин" Command="{x:Bind ViewModel.StartPresetTimerCommand}" CommandParameter="60" />
-                            <Button Grid.Column="3" HorizontalAlignment="Stretch" Content="120 мин" Command="{x:Bind ViewModel.StartPresetTimerCommand}" CommandParameter="120" />
+                            <Button Grid.Column="0" HorizontalAlignment="Stretch" Content="{x:Bind Strings.Preset15, Mode=OneWay}" Command="{x:Bind ViewModel.StartPresetTimerCommand}" CommandParameter="15" />
+                            <Button Grid.Column="1" HorizontalAlignment="Stretch" Content="{x:Bind Strings.Preset30, Mode=OneWay}" Command="{x:Bind ViewModel.StartPresetTimerCommand}" CommandParameter="30" />
+                            <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="{x:Bind Strings.Preset60, Mode=OneWay}" Command="{x:Bind ViewModel.StartPresetTimerCommand}" CommandParameter="60" />
+                            <Button Grid.Column="3" HorizontalAlignment="Stretch" Content="{x:Bind Strings.Preset120, Mode=OneWay}" Command="{x:Bind ViewModel.StartPresetTimerCommand}" CommandParameter="120" />
                         </Grid>
 
                         <!-- Custom Minutes -->
@@ -594,12 +594,12 @@
                                 Maximum="1440"
                                 SmallChange="5"
                                 LargeChange="15"
-                                PlaceholderText="Минуты"
+                                PlaceholderText="{x:Bind Strings.MinutesPlaceholder, Mode=OneWay}"
                                 SpinButtonPlacementMode="Inline" />
 
                             <Button
                                 Grid.Column="1"
-                                Content="Запустить"
+                                Content="{x:Bind Strings.StartButton, Mode=OneWay}"
                                 Style="{StaticResource AccentButtonStyle}"
                                 Command="{x:Bind ViewModel.StartCustomTimerCommand}" />
                         </Grid>
@@ -607,11 +607,11 @@
                 </Border>
             </StackPanel>
 
-            <!-- Caffeine Mode -->
+            <!-- Caffeine & Lid Mode -->
             <StackPanel Spacing="4">
-                <TextBlock Text="Поддержание активности" Style="{StaticResource DeckSectionHeaderStyle}" />
+                <TextBlock Text="{x:Bind Strings.StayAwakeSection, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
                 <controls:SettingsCard
-                    Header="Не уходить в сон (Caffeine)"
+                    Header="{x:Bind Strings.CaffeineHeader, Mode=OneWay}"
                     Description="{x:Bind ViewModel.CaffeineDescription, Mode=OneWay}">
                     <controls:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE706;" />
@@ -620,16 +620,16 @@
                     <ComboBox
                         Width="136"
                         SelectedIndex="{x:Bind ViewModel.SelectedCaffeineIndex, Mode=TwoWay}">
-                        <ComboBoxItem Content="Выкл" />
-                        <ComboBoxItem Content="1 час" />
-                        <ComboBoxItem Content="2 часа" />
-                        <ComboBoxItem Content="Бессрочно" />
+                        <ComboBoxItem Content="{x:Bind Strings.Off, Mode=OneWay}" />
+                        <ComboBoxItem Content="{x:Bind Strings.OneHour, Mode=OneWay}" />
+                        <ComboBoxItem Content="{x:Bind Strings.TwoHours, Mode=OneWay}" />
+                        <ComboBoxItem Content="{x:Bind Strings.Indefinite, Mode=OneWay}" />
                     </ComboBox>
                 </controls:SettingsCard>
 
                 <controls:SettingsCard
                     Visibility="{x:Bind ViewModel.HasLid, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
-                    Header="Не засыпать с опущенной крышкой"
+                    Header="{x:Bind Strings.LidKeepAwakeHeader, Mode=OneWay}"
                     Description="{x:Bind ViewModel.LidKeepAwakeDescription, Mode=OneWay}">
                     <controls:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE7F8;" />
@@ -637,8 +637,8 @@
 
                     <ToggleSwitch
                         IsOn="{x:Bind ViewModel.IsKeepAwakeWithLidClosed, Mode=TwoWay}"
-                        OnContent="Вкл"
-                        OffContent="Выкл" />
+                        OnContent="{x:Bind Strings.On, Mode=OneWay}"
+                        OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
                 </controls:SettingsCard>
             </StackPanel>
 

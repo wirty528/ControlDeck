@@ -1,6 +1,7 @@
 using System.Management;
 using System.Runtime.InteropServices;
 using ControlDeck.Core.Interop;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Logging;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
@@ -28,7 +29,7 @@ public sealed class DisplayService : IDisplayService
             return new DisplayBrightnessInfo(
                 IsSupported: true,
                 Level: wmiLevel,
-                SourceDescription: "Встроенный экран (WMI / ACPI)",
+                SourceDescription: Loc.Pick("Встроенный экран (WMI / ACPI)", "Built-in display (WMI / ACPI)"),
                 ControlledMonitorCount: 1,
                 StatusMessage: null);
         }
@@ -37,8 +38,8 @@ public sealed class DisplayService : IDisplayService
         if (TryGetDdcBrightness(out int ddcLevel, out int monitorCount))
         {
             string label = monitorCount == 1
-                ? "Внешний монитор (DDC/CI)"
-                : $"Внешние мониторы ({monitorCount}, DDC/CI)";
+                ? Loc.Pick("Внешний монитор (DDC/CI)", "External monitor (DDC/CI)")
+                : Loc.Pick($"Внешние мониторы ({monitorCount}, DDC/CI)", $"External monitors ({monitorCount}, DDC/CI)");
 
             return new DisplayBrightnessInfo(
                 IsSupported: true,
@@ -51,9 +52,11 @@ public sealed class DisplayService : IDisplayService
         return new DisplayBrightnessInfo(
             IsSupported: false,
             Level: 50,
-            SourceDescription: "Не поддерживается",
+            SourceDescription: Loc.Pick("Не поддерживается", "Not supported"),
             ControlledMonitorCount: 0,
-            StatusMessage: "Регулировка яркости недоступна: дисплей не поддерживает WMI или DDC/CI.");
+            StatusMessage: Loc.Pick(
+                "Регулировка яркости недоступна: дисплей не поддерживает WMI или DDC/CI.",
+                "Brightness control unavailable: display does not support WMI or DDC/CI."));
     }
 
     public OperationResult SetBrightness(int level)
@@ -105,7 +108,9 @@ public sealed class DisplayService : IDisplayService
 
             key.SetValue("Data", updated, RegistryValueKind.Binary);
             _logger.Info(nameof(DisplayService), $"Ночной свет переключён: {(enabled ? "Вкл" : "Выкл")}.");
-            return OperationResult.Ok(enabled ? "Ночной свет включён." : "Ночной свет выключен.");
+            return OperationResult.Ok(enabled
+                ? Loc.Pick("Ночной свет включён.", "Night light enabled.")
+                : Loc.Pick("Ночной свет выключен.", "Night light disabled."));
         }
         catch (Exception ex)
         {

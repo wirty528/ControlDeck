@@ -1,3 +1,5 @@
+using ControlDeck.Core.Localization;
+
 namespace ControlDeck.Core.Models;
 
 public enum ActivityCategory
@@ -11,10 +13,10 @@ public static class ActivityCategoryExtensions
 {
     public static string ToDisplayName(this ActivityCategory category) => category switch
     {
-        ActivityCategory.Downloading => "Загрузка",
-        ActivityCategory.RenderingOrProcessing => "Рендеринг / обработка",
-        ActivityCategory.FileTransferOrArchive => "Копирование / архивация",
-        _ => "Активная задача"
+        ActivityCategory.Downloading => Loc.Pick("Загрузка", "Download"),
+        ActivityCategory.RenderingOrProcessing => Loc.Pick("Рендеринг / обработка", "Rendering / processing"),
+        ActivityCategory.FileTransferOrArchive => Loc.Pick("Копирование / архивация", "File transfer / archiving"),
+        _ => Loc.Pick("Активная задача", "Active task")
     };
 }
 
@@ -56,7 +58,9 @@ public sealed record SmartShutdownState(
         SmartShutdownPhase.Idle,
         targetAction,
         [],
-        "Найдёт активную загрузку или рендеринг и выполнит действие после их окончания.",
+        Loc.Pick(
+            "Найдёт активную загрузку или рендеринг и выполнит действие после их окончания.",
+            "Finds active downloads or rendering and runs the action once finished."),
         0,
         0,
         20);

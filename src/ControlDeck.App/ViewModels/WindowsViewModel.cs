@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ControlDeck.App.Helpers;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
 
@@ -85,8 +86,10 @@ public sealed partial class WindowsViewModel : ObservableObject, IDisposable
         int closable = open.Count(static w => !w.IsWhitelisted);
         int whitelisted = open.Count - closable;
         OpenWindowsSummary = open.Count == 0
-            ? "Пользовательских окон для закрытия нет."
-            : $"Окон: {open.Count} (к закрытию: {closable}, в исключениях: {whitelisted})";
+            ? Loc.Pick("Пользовательских окон для закрытия нет.", "No user windows to close.")
+            : Loc.Pick(
+                $"Окон: {open.Count} (к закрытию: {closable}, в исключениях: {whitelisted})",
+                $"Windows: {open.Count} (to close: {closable}, excluded: {whitelisted})");
     }
 
     [RelayCommand]

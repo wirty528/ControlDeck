@@ -15,6 +15,7 @@ public sealed partial class WindowsPage : Page
     private readonly MainWindow _mainWindow;
 
     public WindowsViewModel ViewModel { get; }
+    public AppStrings Strings => AppStrings.Instance;
 
     public WindowsPage()
     {

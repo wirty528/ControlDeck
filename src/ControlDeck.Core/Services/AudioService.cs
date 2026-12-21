@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using ControlDeck.Core.Interop;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Logging;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
@@ -179,7 +180,7 @@ public sealed class AudioService : IAudioService
             }
 
             _logger.Info(nameof(AudioService), $"Устройство вывода переключено: {deviceId}");
-            return OperationResult.Ok("Устройство вывода звука переключено.");
+            return OperationResult.Ok(Loc.Pick("Устройство вывода звука переключено.", "Audio output device switched."));
         }
         catch (Exception ex)
         {

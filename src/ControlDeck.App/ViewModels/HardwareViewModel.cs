@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ControlDeck.App.Helpers;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
 
@@ -253,10 +254,12 @@ public sealed partial class HardwareViewModel : ObservableObject
     private void ApplyBatteryStatus(BatteryStatusInfo battery, DeviceFormFactorInfo formFactor)
     {
         ShowBatterySection = formFactor.HasBattery;
-        PowerSectionHeader = formFactor.HasBattery ? "Батарея и питание" : "Схема питания Windows";
+        PowerSectionHeader = formFactor.HasBattery
+            ? Loc.Pick("Батарея и питание", "Battery & power")
+            : Loc.Pick("Схема питания Windows", "Windows power plan");
         HasBattery = formFactor.HasBattery;
         BatteryPercentValue = battery.ChargePercent;
-        BatteryPercentText = battery.HasBattery ? $"{battery.ChargePercent}%" : "Сеть";
+        BatteryPercentText = battery.HasBattery ? $"{battery.ChargePercent}%" : Loc.Pick("Сеть", "AC");
         BatteryStatusText = battery.GetStatusSummary();
         IsEnergySaverOn = battery.IsEnergySaverOn;
 
@@ -384,13 +387,14 @@ public sealed partial class HardwareViewModel : ObservableObject
         CpuValue = t.CpuPercent;
         CpuText = $"{t.CpuPercent:0}%";
 
+        string gb = Loc.Pick("ГБ", "GB");
         RamValue = t.RamPercent;
-        RamText = $"{t.UsedRamGb:0.0} / {t.TotalRamGb:0.0} ГБ";
+        RamText = $"{t.UsedRamGb:F1} / {t.TotalRamGb:F1} {gb}";
         RamSubtext = $"{t.RamPercent:0}%";
 
-        DiskDriveLabel = $"Диск {t.SystemDriveName}";
-        DiskFreeText = $"{t.DiskFreeGb:0.0} ГБ";
-        DiskSubtext = $"свободно из {t.DiskTotalGb:0} ГБ";
+        DiskDriveLabel = $"{Loc.Pick("Диск", "Drive")} {t.SystemDriveName}";
+        DiskFreeText = $"{t.DiskFreeGb:F1} {gb}";
+        DiskSubtext = Loc.Pick($"свободно из {t.DiskTotalGb:0} {gb}", $"free of {t.DiskTotalGb:0} {gb}");
         DiskUsedValue = t.DiskUsedPercent;
     }
 

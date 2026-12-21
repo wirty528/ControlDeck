@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using ControlDeck.Core.Interop;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Logging;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
@@ -182,10 +183,10 @@ public sealed class PowerService : IPowerService
 
         var msg = duration switch
         {
-            CaffeineDuration.Off => "Режим «Не спать» выключен.",
-            CaffeineDuration.OneHour => "Экран и система не уснут в течение 1 часа.",
-            CaffeineDuration.TwoHours => "Экран и система не уснут в течение 2 часов.",
-            CaffeineDuration.Indefinite => "Режим «Не спать» включён бессрочно.",
+            CaffeineDuration.Off => Loc.Pick("Режим «Не спать» выключен.", "Keep-awake (Caffeine) disabled."),
+            CaffeineDuration.OneHour => Loc.Pick("Экран и система не уснут в течение 1 часа.", "Display and PC will stay awake for 1 hour."),
+            CaffeineDuration.TwoHours => Loc.Pick("Экран и система не уснут в течение 2 часов.", "Display and PC will stay awake for 2 hours."),
+            CaffeineDuration.Indefinite => Loc.Pick("Режим «Не спать» включён бессрочно.", "Keep-awake (Caffeine) enabled indefinitely."),
             _ => string.Empty
         };
 
@@ -278,7 +279,9 @@ public sealed class PowerService : IPowerService
                 _lidState = new LidKeepAwakeState(
                     true,
                     LowBatterySleepThresholdPercent,
-                    $"Активно. При питании от батареи и заряде ≤ {LowBatterySleepThresholdPercent}% ноутбук автоматически уснёт.");
+                    Loc.Pick(
+                        $"Активно. При питании от батареи и заряде ≤ {LowBatterySleepThresholdPercent}% ноутбук автоматически уснёт.",
+                        $"Active. On battery at ≤ {LowBatterySleepThresholdPercent}%, your laptop will automatically sleep."));
                 newState = _lidState;
             }
             else
@@ -299,8 +302,10 @@ public sealed class PowerService : IPowerService
 
         LidKeepAwakeStateChanged?.Invoke(this, newState);
         return OperationResult.Ok(enabled
-            ? $"Ноутбук не уснёт при закрытии крышки (автосон на батарее при ≤ {LowBatterySleepThresholdPercent}%)."
-            : "Стандартное поведение при закрытии крышки восстановлено.");
+            ? Loc.Pick(
+                $"Ноутбук не уснёт при закрытии крышки (автосон на батарее при ≤ {LowBatterySleepThresholdPercent}%).",
+                $"Laptop will stay awake with lid closed (auto-sleep on battery at ≤ {LowBatterySleepThresholdPercent}%).")
+            : Loc.Pick("Стандартное поведение при закрытии крышки восстановлено.", "Default lid-close behavior restored."));
     }
 
     public static bool ShouldTriggerLowBatterySleep(BatteryStatusInfo status) =>
@@ -647,9 +652,9 @@ public sealed class PowerService : IPowerService
 
     private static string DefaultPlanName(PowerPlanKind kind, Guid guid) => kind switch
     {
-        PowerPlanKind.PowerSaver => "Экономия энергии",
-        PowerPlanKind.Balanced => "Сбалансированная",
-        PowerPlanKind.HighPerformance => "Высокая производительность",
+        PowerPlanKind.PowerSaver => Loc.Pick("Экономия энергии", "Power saver"),
+        PowerPlanKind.Balanced => Loc.Pick("Сбалансированная", "Balanced"),
+        PowerPlanKind.HighPerformance => Loc.Pick("Высокая производительность", "High performance"),
         _ => guid.ToString("D")
     };
 

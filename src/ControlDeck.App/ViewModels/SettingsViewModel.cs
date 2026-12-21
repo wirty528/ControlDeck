@@ -43,6 +43,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private int _selectedBackdropIndex;
 
     [ObservableProperty]
+    private int _selectedLanguageIndex;
+
+    [ObservableProperty]
     private double _softCloseTimeoutSeconds = 4;
 
     [ObservableProperty]
@@ -54,18 +57,23 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _gameOptimizationEnabled = true;
 
+    [ObservableProperty]
+    private bool _autoCheckUpdates = true;
+
     public string SettingsFilePath { get; }
     public string LogDirectoryPath { get; }
+    public string CurrentVersion { get; }
 
     public string HotkeyPreview => BuildHotkeyConfig().FormatDisplay();
 
     private readonly AppSettings _source;
 
-    public SettingsViewModel(ISettingsService settingsService, AppLogger logger)
+    public SettingsViewModel(ISettingsService settingsService, IUpdateService updateService, AppLogger logger)
     {
         _source = settingsService.Current;
         SettingsFilePath = settingsService.SettingsFilePath;
         LogDirectoryPath = logger.LogDirectoryPath;
+        CurrentVersion = $"v{updateService.CurrentVersion}";
 
         HotkeyWin = _source.Hotkey.Win;
         HotkeyAlt = _source.Hotkey.Alt;
@@ -80,10 +88,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         AlwaysOnTop = _source.AlwaysOnTop;
         SelectedThemeIndex = (int)_source.Theme;
         SelectedBackdropIndex = (int)_source.Backdrop;
+        SelectedLanguageIndex = (int)_source.Language;
         SoftCloseTimeoutSeconds = _source.SoftCloseTimeoutSeconds;
         StartWithWindows = _source.StartWithWindows;
         LateNightSuggestionsEnabled = _source.LateNightSuggestionsEnabled;
         GameOptimizationEnabled = _source.GameOptimizationEnabled;
+        AutoCheckUpdates = _source.AutoCheckUpdates;
     }
 
     partial void OnHotkeyWinChanged(bool value) => OnPropertyChanged(nameof(HotkeyPreview));
@@ -109,6 +119,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         AlwaysOnTop = AlwaysOnTop,
         Theme = (AppThemePreference)Math.Clamp(SelectedThemeIndex, 0, 2),
         Backdrop = (BackdropPreference)Math.Clamp(SelectedBackdropIndex, 0, 1),
+        Language = (AppLanguagePreference)Math.Clamp(SelectedLanguageIndex, 0, 2),
         SoftCloseTimeoutSeconds = Math.Clamp((int)Math.Round(SoftCloseTimeoutSeconds), 2, 15),
         DefaultTimerAction = _source.DefaultTimerAction,
         StartWithWindows = StartWithWindows,
@@ -117,6 +128,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         LateNightSuggestionsEnabled = LateNightSuggestionsEnabled,
         LateNightStartHour = _source.LateNightStartHour,
         GameOptimizationEnabled = GameOptimizationEnabled,
+        AutoCheckUpdates = AutoCheckUpdates,
+        SkippedUpdateVersion = _source.SkippedUpdateVersion,
+        UpdateSnoozedUntilUtc = _source.UpdateSnoozedUntilUtc,
         SavedLidAcAction = _source.SavedLidAcAction,
         SavedLidDcAction = _source.SavedLidDcAction,
         WhitelistProcesses = [.. _source.WhitelistProcesses]

@@ -1,6 +1,7 @@
 using ControlDeck.App.Helpers;
 using ControlDeck.App.ViewModels;
 using ControlDeck.App.Views;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Logging;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services;
@@ -39,15 +40,17 @@ public partial class App : Application
         _services = ConfigureServices();
 
         var logger = _services.GetRequiredService<AppLogger>();
-        logger.Info(nameof(App), "Запуск «Пульт управления» (Control Deck v1).");
+        var settingsService = _services.GetRequiredService<ISettingsService>();
+        Loc.ApplyPreference(settingsService.Current.Language);
+        logger.Info(nameof(App), $"Запуск «Пульт управления» (Language={Loc.CurrentLanguageCode}).");
 
         var notifications = _services.GetRequiredService<NotificationService>();
         var timerService = _services.GetRequiredService<ITimerService>();
         var smartShutdown = _services.GetRequiredService<ISmartShutdownService>();
         var powerService = _services.GetRequiredService<IPowerService>();
-        var settingsService = _services.GetRequiredService<ISettingsService>();
         var resourceOptimization = _services.GetRequiredService<IResourceOptimizationService>();
         var lateNightWatcher = _services.GetRequiredService<ILateNightWatcherService>();
+        var updateService = _services.GetRequiredService<IUpdateService>();
         var mainVm = _services.GetRequiredService<MainViewModel>();
         var powerVm = _services.GetRequiredService<PowerViewModel>();
 
@@ -87,6 +90,11 @@ public partial class App : Application
             notifications.ShowLateNightSuggestion(activities[0]);
         };
 
+        updateService.UpdateAvailable += (_, release) =>
+        {
+            notifications.ShowUpdateAvailable(release);
+        };
+
         notifications.Extend15MinutesRequested += (_, _) =>
         {
             var res = timerService.Extend(TimeSpan.FromMinutes(15));
@@ -116,7 +124,22 @@ public partial class App : Application
         {
             lateNightWatcher.DisablePermanently();
             powerVm.DismissLateNightSuggestion();
-            mainVm.ShowStatus("Ночные предложения отключены. Включить можно в параметрах пульта.");
+            mainVm.ShowStatus(Loc.Pick(
+                "Ночные предложения отключены. Включить можно в параметрах пульта.",
+                "Late-night prompts disabled. You can re-enable them in Settings."));
+        };
+        notifications.UpdateNowRequested += (_, _) =>
+        {
+            _mainWindow?.ShowFromTray();
+            mainVm.InstallUpdateNowCommand.Execute(null);
+        };
+        notifications.UpdateTomorrowRequested += (_, _) =>
+        {
+            mainVm.SnoozeUpdateCommand.Execute(null);
+        };
+        notifications.UpdateSkipRequested += (_, _) =>
+        {
+            mainVm.SkipUpdateCommand.Execute(null);
         };
         notifications.FallbackAlertRaised += (_, message) =>
         {
@@ -132,6 +155,7 @@ public partial class App : Application
 
         resourceOptimization.Start();
         lateNightWatcher.Start();
+        updateService.StartBackgroundChecks();
         if (startMinimized)
         {
             resourceOptimization.OnAppHiddenToTray();
@@ -178,6 +202,10 @@ public partial class App : Application
         services.AddSingleton<IDisplayService, DisplayService>();
         services.AddSingleton<ITelemetryService, TelemetryService>();
         services.AddSingleton<ISystemProfileService, SystemProfileService>();
+        services.AddSingleton<IUpdateService>(sp => new UpdateService(
+            sp.GetRequiredService<ISettingsService>(),
+            sp.GetRequiredService<IResourceOptimizationService>(),
+            sp.GetRequiredService<AppLogger>()));
 
         // App helpers
         services.AddSingleton<UiDispatcher>();

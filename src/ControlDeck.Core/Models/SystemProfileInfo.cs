@@ -16,4 +16,5 @@ public sealed record SystemProfileInfo(
     string RamSummary,
     string StorageSummary,
     string WindowsVersion,
+    string SystemLanguage,
     DeviceFormFactorInfo FormFactor);

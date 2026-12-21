@@ -1,4 +1,5 @@
 using ControlDeck.App.Helpers;
+using ControlDeck.Core.Localization;
 using ControlDeck.Core.Models;
 using ControlDeck.Core.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,12 +12,14 @@ namespace ControlDeck.App.Views;
 
 public sealed partial class OnboardingView : UserControl
 {
-    private static readonly (string FileName, string Caption)[] SlideshowFrames =
+    private static readonly (string FileName, string CaptionRu, string CaptionEn)[] SlideshowFrames =
     [
-        ("device_laptop.png", "Проверяем форм-фактор устройства…"),
-        ("device_desktop.png", "Определяем процессор и видеокарту…"),
-        ("device_tablet.png", "Собираем сведения о дисках и Windows…")
+        ("device_laptop.png", "Проверяем форм-фактор устройства…", "Checking device form factor…"),
+        ("device_desktop.png", "Определяем процессор и видеокарту…", "Detecting processor and graphics…"),
+        ("device_tablet.png", "Собираем сведения о дисках, Windows и языке…", "Reading storage, Windows, and language…")
     ];
+
+    public AppStrings Strings => AppStrings.Instance;
 
     private readonly ISystemProfileService _profileService;
     private readonly FluentMotionHelper _motionHelper;
@@ -106,12 +109,12 @@ public sealed partial class OnboardingView : UserControl
 
     private void ApplySlide(int index, bool animate)
     {
-        var (fileName, caption) = SlideshowFrames[index];
+        var (fileName, captionRu, captionEn) = SlideshowFrames[index];
         if (_deviceImages.TryGetValue(fileName, out var bitmap))
         {
             SlideshowImage.Source = bitmap;
         }
-        SlideshowCaption.Text = caption;
+        SlideshowCaption.Text = Loc.Pick(captionRu, captionEn);
 
         if (animate)
         {
@@ -170,6 +173,7 @@ public sealed partial class OnboardingView : UserControl
         SetSpecField(RamValueText, profile.RamSummary);
         SetSpecField(StorageValueText, profile.StorageSummary);
         SetSpecField(WindowsValueText, profile.WindowsVersion);
+        SetSpecField(LanguageValueText, profile.SystemLanguage);
 
         _motionHelper.AnimateFadeOut(DetectingPanel, () =>
         {
