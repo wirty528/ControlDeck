@@ -82,6 +82,25 @@
                         Opacity="{x:Bind ToOpacity(ViewModel.IsBluetoothOn), Mode=OneWay}" />
                 </Button>
 
+                <!-- Laptop battery (hidden on desktops) -->
+                <Button
+                    Visibility="{x:Bind ToVisibility(ViewModel.IsBatteryVisible), Mode=OneWay}"
+                    Command="{x:Bind ViewModel.OpenBatterySettingsCommand}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="6,5"
+                    AutomationProperties.Name="{x:Bind ViewModel.BatteryTooltip, Mode=OneWay}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.BatteryTooltip, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <FontIcon Glyph="{x:Bind ViewModel.BatteryGlyph, Mode=OneWay}" FontSize="14" />
+                        <TextBlock
+                            Text="{x:Bind ViewModel.BatteryPercentText, Mode=OneWay}"
+                            FontSize="11"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Button>
+
                 <Border
                     Visibility="{x:Bind ToVisibility(ViewModel.IsTimerActive), Mode=OneWay}"
                     Background="{ThemeResource AccentFillColorDefaultBrush}"

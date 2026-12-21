@@ -78,6 +78,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _bluetoothTooltip = string.Empty;
 
+    [ObservableProperty]
+    private bool _isBatteryVisible;
+
+    [ObservableProperty]
+    private string _batteryGlyph = "\uE83F";
+
+    [ObservableProperty]
+    private string _batteryPercentText = string.Empty;
+
+    [ObservableProperty]
+    private string _batteryTooltip = string.Empty;
+
+    private bool _hasBattery;
+
     public event EventHandler<string>? TrayTooltipChanged;
 
     public MainViewModel(
@@ -113,7 +127,48 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _connectivity.Changed += OnConnectivityChanged;
         SyncConnectivity();
         _ = _connectivity.StartAsync();
+
+        try { _hasBattery = _powerService.GetDeviceFormFactor().HasBattery; } catch { _hasBattery = false; }
+        if (_hasBattery)
+        {
+            Windows.System.Power.PowerManager.BatteryStatusChanged += OnPowerEvent;
+            Windows.System.Power.PowerManager.PowerSupplyStatusChanged += OnPowerEvent;
+            Windows.System.Power.PowerManager.RemainingChargePercentChanged += OnPowerEvent;
+            SyncBattery();
+        }
     }
+
+    private void OnPowerEvent(object? sender, object e) => _dispatcher.Enqueue(SyncBattery);
+
+    private void SyncBattery()
+    {
+        try
+        {
+            var b = _powerService.GetBatteryStatus();
+            if (!b.HasBattery)
+            {
+                IsBatteryVisible = false;
+                return;
+            }
+
+            int level = Math.Clamp((int)Math.Round(b.ChargePercent / 10.0), 0, 10);
+            int code = b.IsPluggedIn
+                ? level switch { 10 => 0xEA93, 9 => 0xE83E, _ => 0xE85A + level }
+                : level == 10 ? 0xE83F : 0xE850 + level;
+
+            BatteryGlyph = char.ConvertFromUtf32(code);
+            BatteryPercentText = $"{b.ChargePercent}%";
+            BatteryTooltip = $"{Loc.Pick("Батарея", "Battery")} {b.ChargePercent}% • {b.GetStatusSummary()}";
+            IsBatteryVisible = true;
+        }
+        catch
+        {
+            IsBatteryVisible = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenBatterySettings() => LaunchSettings("ms-settings:batterysaver");
 
     private void OnConnectivityChanged(object? sender, EventArgs e)
         => _dispatcher.Enqueue(SyncConnectivity);
@@ -352,6 +407,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             HotkeyHint = settings.Hotkey.FormatDisplay();
             SyncConnectivity();
+            if (_hasBattery) SyncBattery();
             if (_availableRelease is not null && !IsDownloadingUpdate)
             {
                 AvailableUpdateBannerText = FormatUpdateBannerText(_availableRelease);
@@ -403,6 +459,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _updateService.UpdateAvailable -= OnUpdateAvailable;
         _settingsService.SettingsChanged -= OnSettingsChanged;
         _connectivity.Changed -= OnConnectivityChanged;
+        if (_hasBattery)
+        {
+            Windows.System.Power.PowerManager.BatteryStatusChanged -= OnPowerEvent;
+            Windows.System.Power.PowerManager.PowerSupplyStatusChanged -= OnPowerEvent;
+            Windows.System.Power.PowerManager.RemainingChargePercentChanged -= OnPowerEvent;
+        }
         _statusClearCts?.Cancel();
         _statusClearCts?.Dispose();
     }
