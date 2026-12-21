@@ -131,6 +131,8 @@ public sealed partial class MainWindow : Window
 
     public Visibility ToInvertedVisibility(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
+    public double ToOpacity(bool active) => active ? 1.0 : 0.4;
+
     public void SetDialogOpen(bool isOpen) => _isDialogOpen = isOpen;
 
     public void InitializeDeck(bool startHidden)

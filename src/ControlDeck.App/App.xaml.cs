@@ -211,6 +211,7 @@ public partial class App : Application
         services.AddSingleton<UiDispatcher>();
         services.AddSingleton<FluentMotionHelper>();
         services.AddSingleton<NotificationService>();
+        services.AddSingleton<ConnectivityMonitor>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();

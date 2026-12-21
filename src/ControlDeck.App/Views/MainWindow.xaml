@@ -55,6 +55,33 @@
                 Spacing="6"
                 VerticalAlignment="Center"
                 Margin="0,0,6,0">
+                <!-- Wi-Fi / Ethernet + Bluetooth quick indicators -->
+                <Button
+                    Command="{x:Bind ViewModel.OpenNetworkSettingsCommand}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="6,5"
+                    AutomationProperties.Name="{x:Bind ViewModel.NetworkTooltip, Mode=OneWay}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.NetworkTooltip, Mode=OneWay}">
+                    <FontIcon
+                        Glyph="{x:Bind ViewModel.NetworkGlyph, Mode=OneWay}"
+                        FontSize="13"
+                        Opacity="{x:Bind ToOpacity(ViewModel.IsNetworkActive), Mode=OneWay}" />
+                </Button>
+                <Button
+                    Visibility="{x:Bind ToVisibility(ViewModel.IsBluetoothAvailable), Mode=OneWay}"
+                    Command="{x:Bind ViewModel.OpenBluetoothSettingsCommand}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="6,5"
+                    AutomationProperties.Name="{x:Bind ViewModel.BluetoothTooltip, Mode=OneWay}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.BluetoothTooltip, Mode=OneWay}">
+                    <FontIcon
+                        Glyph="&#xE702;"
+                        FontSize="13"
+                        Opacity="{x:Bind ToOpacity(ViewModel.IsBluetoothOn), Mode=OneWay}" />
+                </Button>
+
                 <Border
                     Visibility="{x:Bind ToVisibility(ViewModel.IsTimerActive), Mode=OneWay}"
                     Background="{ThemeResource AccentFillColorDefaultBrush}"

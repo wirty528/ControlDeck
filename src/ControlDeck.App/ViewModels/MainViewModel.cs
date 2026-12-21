@@ -15,6 +15,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly ISmartShutdownService _smartShutdownService;
     private readonly IResourceOptimizationService _resourceOptimization;
     private readonly IUpdateService _updateService;
+    private readonly ConnectivityMonitor _connectivity;
     private readonly UiDispatcher _dispatcher;
 
     private CancellationTokenSource? _statusClearCts;
@@ -59,6 +60,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private double _updateDownloadProgress;
 
+    [ObservableProperty]
+    private string _networkGlyph = "\uE701";
+
+    [ObservableProperty]
+    private string _networkTooltip = string.Empty;
+
+    [ObservableProperty]
+    private bool _isNetworkActive;
+
+    [ObservableProperty]
+    private bool _isBluetoothAvailable;
+
+    [ObservableProperty]
+    private bool _isBluetoothOn;
+
+    [ObservableProperty]
+    private string _bluetoothTooltip = string.Empty;
+
     public event EventHandler<string>? TrayTooltipChanged;
 
     public MainViewModel(
@@ -68,8 +87,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ISmartShutdownService smartShutdownService,
         IResourceOptimizationService resourceOptimization,
         IUpdateService updateService,
+        ConnectivityMonitor connectivity,
         UiDispatcher dispatcher)
     {
+        _connectivity = connectivity;
         _settingsService = settingsService;
         _timerService = timerService;
         _powerService = powerService;
@@ -89,6 +110,67 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _resourceOptimization.EcoModeChanged += OnEcoModeChanged;
         _updateService.UpdateAvailable += OnUpdateAvailable;
         _settingsService.SettingsChanged += OnSettingsChanged;
+        _connectivity.Changed += OnConnectivityChanged;
+        SyncConnectivity();
+        _ = _connectivity.StartAsync();
+    }
+
+    private void OnConnectivityChanged(object? sender, EventArgs e)
+        => _dispatcher.Enqueue(SyncConnectivity);
+
+    private void SyncConnectivity()
+    {
+        var c = _connectivity;
+        if (c.IsEthernetConnected && !c.IsWifiConnected)
+        {
+            NetworkGlyph = "\uE839";
+            IsNetworkActive = true;
+            NetworkTooltip = Loc.Pick("Ethernet: подключено", "Ethernet: connected");
+        }
+        else if (c.IsWifiConnected)
+        {
+            NetworkGlyph = "\uE701";
+            IsNetworkActive = true;
+            string ssid = string.IsNullOrWhiteSpace(c.Ssid) ? "Wi-Fi" : c.Ssid!;
+            NetworkTooltip = Loc.Pick(
+                $"Wi-Fi: {ssid} (сигнал {c.SignalBars}/5)",
+                $"Wi-Fi: {ssid} (signal {c.SignalBars}/5)");
+        }
+        else
+        {
+            NetworkGlyph = c.HasWifiAdapter ? "\uE701" : "\uE839";
+            IsNetworkActive = false;
+            NetworkTooltip = c.HasWifiAdapter && !c.IsWifiRadioOn
+                ? Loc.Pick("Wi-Fi выключен", "Wi-Fi is off")
+                : Loc.Pick("Нет подключения к сети", "No network connection");
+        }
+
+        IsBluetoothAvailable = c.HasBluetooth;
+        IsBluetoothOn = c.IsBluetoothOn;
+        BluetoothTooltip = c.IsBluetoothOn
+            ? Loc.Pick("Bluetooth: включён", "Bluetooth: on")
+            : Loc.Pick("Bluetooth: выключен", "Bluetooth: off");
+    }
+
+    [RelayCommand]
+    private void OpenNetworkSettings()
+        => LaunchSettings(_connectivity.IsEthernetConnected && !_connectivity.IsWifiConnected
+            ? "ms-settings:network-ethernet"
+            : "ms-settings:network-wifi");
+
+    [RelayCommand]
+    private void OpenBluetoothSettings() => LaunchSettings("ms-settings:bluetooth");
+
+    private void LaunchSettings(string uri)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ShowStatus(Loc.Pick($"Не удалось открыть параметры: {ex.Message}", $"Could not open Settings: {ex.Message}"), isError: true);
+        }
     }
 
     public void ShowStatus(OperationResult result)
@@ -269,6 +351,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         => _dispatcher.Enqueue(() =>
         {
             HotkeyHint = settings.Hotkey.FormatDisplay();
+            SyncConnectivity();
             if (_availableRelease is not null && !IsDownloadingUpdate)
             {
                 AvailableUpdateBannerText = FormatUpdateBannerText(_availableRelease);
@@ -319,6 +402,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _resourceOptimization.EcoModeChanged -= OnEcoModeChanged;
         _updateService.UpdateAvailable -= OnUpdateAvailable;
         _settingsService.SettingsChanged -= OnSettingsChanged;
+        _connectivity.Changed -= OnConnectivityChanged;
         _statusClearCts?.Cancel();
         _statusClearCts?.Dispose();
     }
