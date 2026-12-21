@@ -1,0 +1,352 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ControlDeck.App.Views.HardwarePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:models="using:ControlDeck.Core.Models"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,10,14,12">
+        <StackPanel Spacing="12">
+
+            <!-- Audio Console -->
+            <StackPanel Spacing="4">
+                <Grid>
+                    <TextBlock Text="Аудио-пульт" Style="{StaticResource DeckSectionHeaderStyle}" VerticalAlignment="Center" />
+                    <Button
+                        HorizontalAlignment="Right"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="6,4"
+                        Margin="0,0,0,2"
+                        Command="{x:Bind ViewModel.RefreshAllCommand}"
+                        ToolTipService.ToolTip="Обновить устройства и датчики">
+                        <FontIcon Glyph="&#xE72C;" FontSize="12" />
+                    </Button>
+                </Grid>
+
+                <Border Style="{StaticResource DeckCardStyle}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="38" />
+                            </Grid.ColumnDefinitions>
+
+                            <ToggleButton
+                                Grid.Column="0"
+                                IsChecked="{x:Bind ViewModel.IsMuted, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.IsAudioAvailable, Mode=OneWay}"
+                                Command="{x:Bind ViewModel.ToggleMuteCommand}"
+                                Padding="9,7"
+                                ToolTipService.ToolTip="Включить / выключить звук">
+                                <FontIcon Glyph="{x:Bind ViewModel.VolumeGlyph, Mode=OneWay}" FontSize="16" />
+                            </ToggleButton>
+
+                            <Slider
+                                Grid.Column="1"
+                                Minimum="0"
+                                Maximum="100"
+                                StepFrequency="1"
+                                IsEnabled="{x:Bind ViewModel.IsAudioAvailable, Mode=OneWay}"
+                                Value="{x:Bind ViewModel.VolumePercent, Mode=TwoWay}"
+                                VerticalAlignment="Center" />
+
+                            <TextBlock
+                                Grid.Column="2"
+                                Text="{x:Bind ViewModel.VolumePercentText, Mode=OneWay}"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Right"
+                                FontWeight="SemiBold"
+                                FontSize="13" />
+                        </Grid>
+
+                        <TextBlock
+                            Text="{x:Bind ViewModel.AudioStatusMessage, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.AudioStatusMessage, Mode=OneWay, Converter={StaticResource StringToVisibility}}"
+                            FontSize="12"
+                            TextWrapping="Wrap"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                        <!-- Output Devices One-Click Switcher -->
+                        <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.IsAudioAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock
+                                Text="Устройство вывода"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                            <ItemsRepeater ItemsSource="{x:Bind ViewModel.AudioDevices}">
+                                <ItemsRepeater.Layout>
+                                    <StackLayout Spacing="4" />
+                                </ItemsRepeater.Layout>
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="models:AudioDeviceInfo">
+                                        <Button
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            Padding="10,7"
+                                            Tag="{x:Bind}"
+                                            Click="AudioDeviceButton_Click">
+                                            <Grid ColumnSpacing="8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <FontIcon
+                                                    Grid.Column="0"
+                                                    Glyph="{x:Bind IconKind, Converter={StaticResource AudioIconGlyph}}"
+                                                    FontSize="14"
+                                                    VerticalAlignment="Center" />
+
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    Text="{x:Bind Name}"
+                                                    FontSize="12"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    VerticalAlignment="Center" />
+
+                                                <FontIcon
+                                                    Grid.Column="2"
+                                                    Glyph="&#xE73E;"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                    Visibility="{x:Bind IsDefault, Converter={StaticResource BoolToVisibility}}"
+                                                    VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Display Brightness & Night Light -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="Экран" Style="{StaticResource DeckSectionHeaderStyle}" />
+                <Border Style="{StaticResource DeckCardStyle}">
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Яркость дисплея" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Text="{x:Bind ViewModel.BrightnessSourceText, Mode=OneWay}"
+                                FontSize="11"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="38" />
+                            </Grid.ColumnDefinitions>
+
+                            <FontIcon Grid.Column="0" Glyph="&#xE706;" FontSize="16" VerticalAlignment="Center" />
+
+                            <Slider
+                                x:Name="BrightnessSlider"
+                                Grid.Column="1"
+                                Minimum="0"
+                                Maximum="100"
+                                StepFrequency="1"
+                                IsEnabled="{x:Bind ViewModel.IsBrightnessSupported, Mode=OneWay}"
+                                Value="{x:Bind ViewModel.BrightnessLevel, Mode=TwoWay}"
+                                PointerCaptureLost="BrightnessSlider_PointerCaptureLost"
+                                VerticalAlignment="Center" />
+
+                            <TextBlock
+                                Grid.Column="2"
+                                Text="{x:Bind ViewModel.BrightnessLevelText, Mode=OneWay}"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Right"
+                                FontWeight="SemiBold"
+                                FontSize="13" />
+                        </Grid>
+
+                        <TextBlock
+                            Text="{x:Bind ViewModel.BrightnessStatusMessage, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.BrightnessStatusMessage, Mode=OneWay, Converter={StaticResource StringToVisibility}}"
+                            FontSize="11"
+                            TextWrapping="Wrap"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <controls:SettingsCard
+                    Header="Ночной свет"
+                    Description="Тёплая цветовая температура экрана">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE708;" />
+                    </controls:SettingsCard.HeaderIcon>
+
+                    <ToggleSwitch
+                        IsEnabled="{x:Bind ViewModel.IsNightLightSupported, Mode=OneWay}"
+                        IsOn="{x:Bind ViewModel.IsNightLightEnabled, Mode=TwoWay}"
+                        OnContent="Вкл"
+                        OffContent="Выкл" />
+                </controls:SettingsCard>
+            </StackPanel>
+
+            <!-- Battery & Windows Power Scheme -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Bind ViewModel.PowerSectionHeader, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
+
+                <Border
+                    Style="{StaticResource DeckCardStyle}"
+                    Padding="14,10"
+                    Visibility="{x:Bind ViewModel.ShowBatterySection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <FontIcon
+                                Grid.Column="0"
+                                Glyph="{x:Bind ViewModel.BatteryGlyph, Mode=OneWay}"
+                                FontSize="20"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                VerticalAlignment="Center" />
+
+                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.BatteryPercentText, Mode=OneWay}"
+                                    Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.BatteryStatusText, Mode=OneWay}"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+
+                            <Border
+                                Grid.Column="2"
+                                Visibility="{x:Bind ViewModel.IsEnergySaverOn, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                                Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
+                                CornerRadius="10"
+                                Padding="8,2"
+                                VerticalAlignment="Center">
+                                <TextBlock Text="Экономия" FontSize="11" FontWeight="SemiBold" />
+                            </Border>
+                        </Grid>
+
+                        <ProgressBar
+                            Visibility="{x:Bind ViewModel.HasBattery, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                            Minimum="0"
+                            Maximum="100"
+                            Value="{x:Bind ViewModel.BatteryPercentValue, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource DeckCardStyle}">
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <ToggleButton
+                            Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            Padding="6,9"
+                            IsChecked="{x:Bind ViewModel.IsPowerSaverActive, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.SelectPowerPlanCommand}"
+                            CommandParameter="PowerSaver">
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xEBC0;" FontSize="15" />
+                                <TextBlock Text="Экономия" FontSize="12" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <ToggleButton
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            Padding="6,9"
+                            IsChecked="{x:Bind ViewModel.IsBalancedActive, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.SelectPowerPlanCommand}"
+                            CommandParameter="Balanced">
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE945;" FontSize="15" />
+                                <TextBlock Text="Баланс" FontSize="12" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <ToggleButton
+                            Grid.Column="2"
+                            HorizontalAlignment="Stretch"
+                            Padding="6,9"
+                            IsChecked="{x:Bind ViewModel.IsHighPerformanceActive, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.SelectPowerPlanCommand}"
+                            CommandParameter="HighPerformance">
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xEC4A;" FontSize="15" />
+                                <TextBlock Text="Высокая" FontSize="12" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Compact Telemetry Strip (No Charts) -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="Система сейчас" Style="{StaticResource DeckSectionHeaderStyle}" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource DeckCardStyle}" Padding="10,9">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="CPU" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.CpuText, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" />
+                            <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.CpuValue, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource DeckCardStyle}" Padding="10,9">
+                        <StackPanel Spacing="4">
+                            <Grid>
+                                <TextBlock Text="RAM" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    Text="{x:Bind ViewModel.RamSubtext, Mode=OneWay}"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Grid>
+                            <TextBlock
+                                Text="{x:Bind ViewModel.RamText, Mode=OneWay}"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                TextTrimming="CharacterEllipsis" />
+                            <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.RamValue, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource DeckCardStyle}" Padding="10,9">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Bind ViewModel.DiskDriveLabel, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.DiskFreeText, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" />
+                            <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.DiskUsedValue, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

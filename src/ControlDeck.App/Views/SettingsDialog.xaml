@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="ControlDeck.App.Views.SettingsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Параметры пульта"
+    PrimaryButtonText="Сохранить"
+    CloseButtonText="Отмена"
+    DefaultButton="Primary">
+
+    <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="14" Padding="0,4,8,4">
+
+            <!-- Hotkey Section -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="Глобальный хоткей вызова" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <CheckBox Grid.Column="0" Content="Win" MinWidth="56" IsChecked="{x:Bind ViewModel.HotkeyWin, Mode=TwoWay}" />
+                    <CheckBox Grid.Column="1" Content="Alt" MinWidth="52" IsChecked="{x:Bind ViewModel.HotkeyAlt, Mode=TwoWay}" />
+                    <CheckBox Grid.Column="2" Content="Ctrl" MinWidth="56" IsChecked="{x:Bind ViewModel.HotkeyCtrl, Mode=TwoWay}" />
+                    <CheckBox Grid.Column="3" Content="Shift" MinWidth="60" IsChecked="{x:Bind ViewModel.HotkeyShift, Mode=TwoWay}" />
+                    <ComboBox
+                        Grid.Column="4"
+                        HorizontalAlignment="Stretch"
+                        ItemsSource="{x:Bind ViewModel.AvailableKeys}"
+                        SelectedItem="{x:Bind ViewModel.HotkeyKey, Mode=TwoWay}" />
+                </Grid>
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    FontSize="12">
+                    <Run Text="Текущая комбинация: " />
+                    <Run Text="{x:Bind ViewModel.HotkeyPreview, Mode=OneWay}" FontWeight="SemiBold" />
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Behavior -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="Поведение окна" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <ToggleSwitch Header="Скрывать при нажатии Esc" IsOn="{x:Bind ViewModel.HideOnEsc, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
+                <ToggleSwitch Header="Скрывать при потере фокуса" IsOn="{x:Bind ViewModel.HideOnFocusLoss, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
+                <ToggleSwitch Header="Показывать поверх всех окон" IsOn="{x:Bind ViewModel.AlwaysOnTop, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
+                <ToggleSwitch Header="Запускать вместе с Windows (в трее)" IsOn="{x:Bind ViewModel.StartWithWindows, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
+                <ToggleSwitch Header="Ночные предложения умного выключения (после 23:00)" IsOn="{x:Bind ViewModel.LateNightSuggestionsEnabled, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
+                <ToggleSwitch Header="Игровой режим (экономия RAM и CPU)" IsOn="{x:Bind ViewModel.GameOptimizationEnabled, Mode=TwoWay}" OnContent="Вкл" OffContent="Выкл" />
+            </StackPanel>
+
+            <!-- Taskbar visibility -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="Доступ из панели задач" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <Button
+                    Content="Закрепить значок в панели задач"
+                    Click="PinTrayIcon_Click" />
+                <TextBlock
+                    x:Name="PinStatusText"
+                    FontSize="12"
+                    Visibility="Collapsed"
+                    TextWrapping="Wrap"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <!-- Soft close wait -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="Ожидание мягкого закрытия окон (сек)" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <NumberBox
+                    Value="{x:Bind ViewModel.SoftCloseTimeoutSeconds, Mode=TwoWay}"
+                    Minimum="2"
+                    Maximum="15"
+                    SpinButtonPlacementMode="Inline"
+                    Width="150"
+                    HorizontalAlignment="Left" />
+            </StackPanel>
+
+            <!-- Appearance -->
+            <StackPanel Spacing="8">
+                <TextBlock Text="Оформление Windows 11" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ComboBox
+                        Grid.Column="0"
+                        Header="Тема"
+                        HorizontalAlignment="Stretch"
+                        SelectedIndex="{x:Bind ViewModel.SelectedThemeIndex, Mode=TwoWay}">
+                        <ComboBoxItem Content="Системная" />
+                        <ComboBoxItem Content="Светлая" />
+                        <ComboBoxItem Content="Тёмная" />
+                    </ComboBox>
+
+                    <ComboBox
+                        Grid.Column="1"
+                        Header="Материал фона"
+                        HorizontalAlignment="Stretch"
+                        SelectedIndex="{x:Bind ViewModel.SelectedBackdropIndex, Mode=TwoWay}">
+                        <ComboBoxItem Content="Mica Base" />
+                        <ComboBoxItem Content="Mica BaseAlt" />
+                    </ComboBox>
+                </Grid>
+            </StackPanel>
+
+            <!-- Diagnostics -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="Файлы конфигурации и журнал" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <HyperlinkButton
+                    Content="Открыть папку настроек и логов"
+                    Click="OpenConfigFolder_Click"
+                    Padding="0" />
+                <HyperlinkButton
+                    Content="Показать экран определения устройства снова"
+                    Click="ReplayOnboarding_Click"
+                    Padding="0" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</ContentDialog>
