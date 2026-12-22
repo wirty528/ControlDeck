@@ -112,8 +112,8 @@
                         Header="{x:Bind Strings.BackdropHeader, Mode=OneWay}"
                         HorizontalAlignment="Stretch"
                         SelectedIndex="{x:Bind ViewModel.SelectedBackdropIndex, Mode=TwoWay}">
-                        <ComboBoxItem Content="Mica Base" />
-                        <ComboBoxItem Content="Mica BaseAlt" />
+                        <ComboBoxItem Content="{x:Bind Strings.BackdropNormal, Mode=OneWay}" />
+                        <ComboBoxItem Content="{x:Bind Strings.BackdropContrast, Mode=OneWay}" />
                     </ComboBox>
                 </Grid>
             </StackPanel>

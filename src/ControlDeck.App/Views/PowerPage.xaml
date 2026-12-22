@@ -58,88 +58,106 @@
                 </StackPanel>
             </Border>
 
-            <!-- Instant Power Actions -->
-            <StackPanel Spacing="4">
-                <TextBlock Text="{x:Bind Strings.InstantActionsHeader, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
-                <Grid ColumnSpacing="8" RowSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+            <!-- Battery & Windows Power Scheme -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Bind HardwareVm.PowerSectionHeader, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
 
-                    <Button
-                        Grid.Row="0" Grid.Column="0"
-                        Style="{StaticResource DeckActionTileButtonStyle}"
-                        Command="{x:Bind ViewModel.ExecuteInstantActionCommand}"
-                        CommandParameter="Lock">
-                        <StackPanel Spacing="6" HorizontalAlignment="Center">
-                            <FontIcon Glyph="&#xE72E;" FontSize="18" />
-                            <TextBlock Text="{x:Bind Strings.ActionLock, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
+                <Border
+                    Style="{StaticResource DeckCardStyle}"
+                    Padding="14,10"
+                    Visibility="{x:Bind HardwareVm.ShowBatterySection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
 
-                    <Button
-                        Grid.Row="0" Grid.Column="1"
-                        Style="{StaticResource DeckActionTileButtonStyle}"
-                        Command="{x:Bind ViewModel.ExecuteInstantActionCommand}"
-                        CommandParameter="Sleep">
-                        <StackPanel Spacing="6" HorizontalAlignment="Center">
-                            <FontIcon Glyph="&#xE708;" FontSize="18" />
-                            <TextBlock Text="{x:Bind Strings.ActionSleep, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
+                            <FontIcon
+                                Grid.Column="0"
+                                Glyph="{x:Bind HardwareVm.BatteryGlyph, Mode=OneWay}"
+                                FontSize="20"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                VerticalAlignment="Center" />
 
-                    <Button
-                        Grid.Row="0" Grid.Column="2"
-                        Style="{StaticResource DeckActionTileButtonStyle}"
-                        Command="{x:Bind ViewModel.ExecuteInstantActionCommand}"
-                        CommandParameter="Hibernate">
-                        <StackPanel Spacing="6" HorizontalAlignment="Center">
-                            <FontIcon Glyph="&#xE823;" FontSize="18" />
-                            <TextBlock Text="{x:Bind Strings.ActionHibernate, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
+                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                <TextBlock
+                                    Text="{x:Bind HardwareVm.BatteryPercentText, Mode=OneWay}"
+                                    Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    Text="{x:Bind HardwareVm.BatteryStatusText, Mode=OneWay}"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
 
-                    <Button
-                        Grid.Row="1" Grid.Column="0"
-                        Style="{StaticResource DeckActionTileButtonStyle}"
-                        Command="{x:Bind ViewModel.ExecuteInstantActionCommand}"
-                        CommandParameter="SignOut">
-                        <StackPanel Spacing="6" HorizontalAlignment="Center">
-                            <FontIcon Glyph="&#xF3B1;" FontSize="18" />
-                            <TextBlock Text="{x:Bind Strings.ActionSignOut, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
+                            <Border
+                                Grid.Column="2"
+                                Visibility="{x:Bind HardwareVm.IsEnergySaverOn, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                                Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
+                                CornerRadius="10"
+                                Padding="8,2"
+                                VerticalAlignment="Center">
+                                <TextBlock Text="{x:Bind Strings.EnergySaverBadge, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" />
+                            </Border>
+                        </Grid>
 
-                    <Button
-                        Grid.Row="1" Grid.Column="1"
-                        Style="{StaticResource DeckActionTileButtonStyle}"
-                        Command="{x:Bind ViewModel.ExecuteInstantActionCommand}"
-                        CommandParameter="Restart"
-                        ToolTipService.ToolTip="{x:Bind Strings.TooltipConfirmRequired, Mode=OneWay}">
-                        <StackPanel Spacing="6" HorizontalAlignment="Center">
-                            <FontIcon Glyph="&#xE777;" FontSize="18" />
-                            <TextBlock Text="{x:Bind Strings.ActionRestart, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
+                        <ProgressBar
+                            Visibility="{x:Bind HardwareVm.HasBattery, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                            Minimum="0"
+                            Maximum="100"
+                            Value="{x:Bind HardwareVm.BatteryPercentValue, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
 
-                    <Button
-                        Grid.Row="1" Grid.Column="2"
-                        Style="{StaticResource DeckActionTileButtonStyle}"
-                        Command="{x:Bind ViewModel.ExecuteInstantActionCommand}"
-                        CommandParameter="Shutdown"
-                        ToolTipService.ToolTip="{x:Bind Strings.TooltipConfirmRequired, Mode=OneWay}">
-                        <StackPanel Spacing="6" HorizontalAlignment="Center">
-                            <FontIcon Glyph="&#xE7E8;" FontSize="18" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                            <TextBlock Text="{x:Bind Strings.ActionShutdown, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
+                <Border Style="{StaticResource DeckCardStyle}">
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <ToggleButton
+                            Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            Padding="6,9"
+                            IsChecked="{x:Bind HardwareVm.IsPowerSaverActive, Mode=OneWay}"
+                            Command="{x:Bind HardwareVm.SelectPowerPlanCommand}"
+                            CommandParameter="PowerSaver">
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xEBC0;" FontSize="15" />
+                                <TextBlock Text="{x:Bind Strings.PlanSaver, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <ToggleButton
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            Padding="6,9"
+                            IsChecked="{x:Bind HardwareVm.IsBalancedActive, Mode=OneWay}"
+                            Command="{x:Bind HardwareVm.SelectPowerPlanCommand}"
+                            CommandParameter="Balanced">
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE945;" FontSize="15" />
+                                <TextBlock Text="{x:Bind Strings.PlanBalanced, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <ToggleButton
+                            Grid.Column="2"
+                            HorizontalAlignment="Stretch"
+                            Padding="6,9"
+                            IsChecked="{x:Bind HardwareVm.IsHighPerformanceActive, Mode=OneWay}"
+                            Command="{x:Bind HardwareVm.SelectPowerPlanCommand}"
+                            CommandParameter="HighPerformance">
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xEC4A;" FontSize="15" />
+                                <TextBlock Text="{x:Bind Strings.PlanHigh, Mode=OneWay}" FontSize="12" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </Grid>
+                </Border>
             </StackPanel>
 
             <!-- Smart Shutdown Scenario -->
@@ -640,6 +658,41 @@
                         OnContent="{x:Bind Strings.On, Mode=OneWay}"
                         OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
                 </controls:SettingsCard>
+            </StackPanel>
+
+            <!-- Secondary Power Actions (Sign Out & Deep Sleep / Hibernate) -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="{x:Bind Strings.MorePowerActionsHeader, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button
+                        Grid.Column="0"
+                        HorizontalAlignment="Stretch"
+                        Padding="10,9"
+                        Command="{x:Bind ViewModel.ExecuteInstantActionCommand}"
+                        CommandParameter="SignOut">
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                            <FontIcon Glyph="&#xF3B1;" FontSize="14" />
+                            <TextBlock Text="{x:Bind Strings.ActionSignOut, Mode=OneWay}" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        Grid.Column="1"
+                        HorizontalAlignment="Stretch"
+                        Padding="10,9"
+                        Command="{x:Bind ViewModel.ExecuteInstantActionCommand}"
+                        CommandParameter="Hibernate">
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                            <FontIcon Glyph="&#xE823;" FontSize="14" />
+                            <TextBlock Text="{x:Bind Strings.ActionHibernate, Mode=OneWay}" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
             </StackPanel>
 
         </StackPanel>

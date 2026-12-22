@@ -60,7 +60,7 @@ public sealed class NotificationService : IDisposable
         string actionName = state.Action.ToDisplayName();
         string fallbackText = Loc.Pick(
             $"До действия «{actionName}» осталась 1 минута. Вы можете продлить таймер на +15 мин или отменить.",
-            $"1 minute remaining before {actionName}. You can extend by +15 min or cancel.");
+            $"1 minute left before {actionName}. Extend by 15 min or cancel.");
 
         if (!_registered)
         {
@@ -94,7 +94,7 @@ public sealed class NotificationService : IDisposable
         string actionName = state.TargetAction.ToDisplayName();
         string fallbackText = Loc.Pick(
             $"Задачи завершены! ПК выполнит «{actionName}» через {state.WarningSecondsRemaining} сек.",
-            $"Tasks completed! PC will run {actionName} in {state.WarningSecondsRemaining}s.");
+            $"Tasks complete! Your PC will run {actionName} in {state.WarningSecondsRemaining}s.");
 
         if (!_registered)
         {
@@ -107,7 +107,7 @@ public sealed class NotificationService : IDisposable
             var notification = new AppNotificationBuilder()
                 .AddArgument("action", "open")
                 .AddText(Loc.Pick($"Умное выключение — {actionName} через {state.WarningSecondsRemaining} сек", $"Smart shutdown — {actionName} in {state.WarningSecondsRemaining}s"))
-                .AddText(Loc.Pick("Отслеживаемые процессы завершились. Нажмите «Отменить», чтобы прервать.", "Tracked processes have finished. Click Cancel to abort."))
+                .AddText(Loc.Pick("Отслеживаемые процессы завершились. Нажмите «Отменить», чтобы прервать.", "Tracked tasks have finished. Select Cancel to stop."))
                 .AddButton(new AppNotificationButton(Loc.Pick("Отменить", "Cancel"))
                     .AddArgument("action", ActionCancelSmartShutdown))
                 .BuildNotification();
@@ -126,7 +126,7 @@ public sealed class NotificationService : IDisposable
         string category = primaryActivity.Category.ToDisplayName().ToLowerInvariant();
         string body = Loc.Pick(
             $"Идёт {category} ({primaryActivity.DisplayTitle}). Лучше пойти спать, а процесс завершится сам — включить умное выключение?",
-            $"Active {category} ({primaryActivity.DisplayTitle}). Go get some rest — your task will finish on its own. Enable smart shutdown?");
+            $"Active {category} ({primaryActivity.DisplayTitle}). Get some rest — your task will finish on its own. Enable smart shutdown?");
         string fallbackText = Loc.Pick(
             $"Вы заработались — пора отдохнуть. {body}",
             $"Working late — time to rest. {body}");
@@ -197,7 +197,7 @@ public sealed class NotificationService : IDisposable
             $"Update {release.TagName} is available");
         string body = Loc.Pick(
             "Вышла новая версия Пульта управления на GitHub. Установить сейчас или напомнить завтра?",
-            "A new version of Control Deck is available on GitHub. Install now or remind you tomorrow?");
+            "A new version of Control Deck is available on GitHub. Install now or be reminded tomorrow?");
 
         if (!_registered)
         {

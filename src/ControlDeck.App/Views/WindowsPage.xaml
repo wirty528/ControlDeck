@@ -11,7 +11,98 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,10,14,12">
         <StackPanel Spacing="12">
 
-            <!-- Soft Close All Windows -->
+            <!-- 1. PC Load Right Now (Telemetry) -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="{x:Bind Strings.TelemetrySection, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource DeckCardStyle}" Padding="10,9">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Bind Strings.CpuLabel, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind HardwareVm.CpuText, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" />
+                            <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind HardwareVm.CpuValue, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource DeckCardStyle}" Padding="10,9">
+                        <StackPanel Spacing="4">
+                            <Grid>
+                                <TextBlock Text="{x:Bind Strings.RamLabel, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    Text="{x:Bind HardwareVm.RamSubtext, Mode=OneWay}"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Grid>
+                            <TextBlock
+                                Text="{x:Bind HardwareVm.RamText, Mode=OneWay}"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                TextTrimming="CharacterEllipsis" />
+                            <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind HardwareVm.RamValue, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource DeckCardStyle}" Padding="10,9">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Bind HardwareVm.DiskDriveLabel, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind HardwareVm.DiskFreeText, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" />
+                            <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind HardwareVm.DiskUsedValue, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+
+            <!-- 2. Quick Fixes (Fix Internet + Restart Desktop) -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Bind Strings.QuickHelpSection, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
+
+                <controls:SettingsCard
+                    Header="{x:Bind Strings.NetworkRepairHeader, Mode=OneWay}"
+                    Description="{x:Bind Strings.NetworkRepairDesc, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE774;" />
+                    </controls:SettingsCard.HeaderIcon>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <ProgressRing
+                            IsActive="{x:Bind HardwareVm.IsRepairingNetwork, Mode=OneWay}"
+                            Visibility="{x:Bind HardwareVm.IsRepairingNetwork, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                            Width="16"
+                            Height="16" />
+                        <Button
+                            Content="{x:Bind Strings.NetworkRepairButton, Mode=OneWay}"
+                            Command="{x:Bind HardwareVm.RepairNetworkCommand}"
+                            IsEnabled="{x:Bind HardwareVm.IsRepairingNetwork, Mode=OneWay, Converter={StaticResource InverseBool}}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Header="{x:Bind Strings.RestartExplorerHeader, Mode=OneWay}"
+                    Description="{x:Bind Strings.RestartExplorerDesc, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8B7;" />
+                    </controls:SettingsCard.HeaderIcon>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ProgressRing
+                            Width="16"
+                            Height="16"
+                            IsActive="{x:Bind ViewModel.IsRestartingExplorer, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.IsRestartingExplorer, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        <Button
+                            Content="{x:Bind Strings.RestartButton, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.RestartExplorerCommand}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+            </StackPanel>
+
+            <!-- 3. Soft Close All Windows -->
             <StackPanel Spacing="4">
                 <TextBlock Text="{x:Bind Strings.WindowManagementSection, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
                 <Border Style="{StaticResource DeckCardStyle}">
@@ -126,26 +217,6 @@
                         </ItemsRepeater>
                     </StackPanel>
                 </Border>
-
-                <!-- Restart Explorer -->
-                <controls:SettingsCard
-                    Header="{x:Bind Strings.RestartExplorerHeader, Mode=OneWay}"
-                    Description="{x:Bind Strings.RestartExplorerDesc, Mode=OneWay}">
-                    <controls:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE8B7;" />
-                    </controls:SettingsCard.HeaderIcon>
-
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ProgressRing
-                            Width="16"
-                            Height="16"
-                            IsActive="{x:Bind ViewModel.IsRestartingExplorer, Mode=OneWay}"
-                            Visibility="{x:Bind ViewModel.IsRestartingExplorer, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                        <Button
-                            Content="{x:Bind Strings.RestartButton, Mode=OneWay}"
-                            Command="{x:Bind ViewModel.RestartExplorerCommand}" />
-                    </StackPanel>
-                </controls:SettingsCard>
             </StackPanel>
 
             <!-- Whitelist Expander -->

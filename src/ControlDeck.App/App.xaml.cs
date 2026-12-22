@@ -202,6 +202,7 @@ public partial class App : Application
         services.AddSingleton<IDisplayService, DisplayService>();
         services.AddSingleton<ITelemetryService, TelemetryService>();
         services.AddSingleton<IVpnService, VpnService>();
+        services.AddSingleton<INetworkRepairService, NetworkRepairService>();
         services.AddSingleton<ISystemProfileService, SystemProfileService>();
         services.AddSingleton<IUpdateService>(sp => new UpdateService(
             sp.GetRequiredService<ISettingsService>(),

@@ -97,6 +97,11 @@ public interface IVpnService
     OperationResult OpenVpnApp(VpnEntry? entry);
 }
 
+public interface INetworkRepairService
+{
+    Task<OperationResult> RepairNetworkAsync(CancellationToken cancellationToken = default);
+}
+
 public interface ISystemProfileService
 {
     Task<SystemProfileInfo> DetectProfileAsync(CancellationToken cancellationToken = default);

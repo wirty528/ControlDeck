@@ -48,12 +48,15 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
     private readonly IWindowManagerService _windowManagerService;
     private readonly ISettingsService _settingsService;
     private readonly ILateNightWatcherService _lateNightWatcher;
+    private readonly IVpnService _vpnService;
     private readonly MainViewModel _mainViewModel;
     private readonly UiDispatcher _dispatcher;
 
     private bool _suppressCaffeineSelection;
     private bool _suppressLidSync;
+    private bool _suppressVpnSync;
     private CancellationTokenSource? _scanCts;
+    private VpnEntry? _activeVpn;
 
     public Func<PowerAction, Task<bool>>? ConfirmationRequested { get; set; }
     public Func<nint>? MainWindowHandleProvider { get; set; }
@@ -64,6 +67,7 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<SelectableActivityItem> SmartDetectedActivities { get; } = [];
     public ObservableCollection<DetectedActivity> SmartTrackedActivities { get; } = [];
+    public ObservableCollection<VpnEntry> DiscoveredVpns { get; } = [];
 
     [ObservableProperty]
     private int _selectedTimerActionIndex;
@@ -143,6 +147,34 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _lateNightDontAskAgain;
 
+    // Quick VPN card (First-screen setup & toggle)
+    [ObservableProperty]
+    private bool _isVpnSetupPrompt = true;
+
+    [ObservableProperty]
+    private bool _isVpnScanning;
+
+    [ObservableProperty]
+    private bool _isVpnChoosing;
+
+    [ObservableProperty]
+    private bool _isVpnNotFound;
+
+    [ObservableProperty]
+    private bool _isVpnReady;
+
+    [ObservableProperty]
+    private bool _isVpnEnabled;
+
+    [ObservableProperty]
+    private bool _isVpnBusy;
+
+    [ObservableProperty]
+    private string _vpnDisplayName = "VPN";
+
+    [ObservableProperty]
+    private string _vpnStatusText = string.Empty;
+
     public PowerViewModel(
         IPowerService powerService,
         ITimerService timerService,
@@ -150,6 +182,7 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
         IWindowManagerService windowManagerService,
         ISettingsService settingsService,
         ILateNightWatcherService lateNightWatcher,
+        IVpnService vpnService,
         MainViewModel mainViewModel,
         UiDispatcher dispatcher)
     {
@@ -159,6 +192,7 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
         _windowManagerService = windowManagerService;
         _settingsService = settingsService;
         _lateNightWatcher = lateNightWatcher;
+        _vpnService = vpnService;
         _mainViewModel = mainViewModel;
         _dispatcher = dispatcher;
 
@@ -530,5 +564,165 @@ public sealed partial class PowerViewModel : ObservableObject, IDisposable
         _powerService.CaffeineStateChanged -= OnCaffeineStateChanged;
         _powerService.LidKeepAwakeStateChanged -= OnLidStateChanged;
         Loc.LanguageChanged -= OnLanguageChanged;
+    }
+
+    public void RefreshVpnCardOnShown()
+    {
+        var settings = _settingsService.Current;
+        if (!settings.VpnSetupCompleted || string.IsNullOrWhiteSpace(settings.SelectedVpnId))
+        {
+            if (!IsVpnScanning && !IsVpnChoosing && !IsVpnNotFound)
+            {
+                SetVpnCardPhase(setupPrompt: true);
+            }
+            return;
+        }
+
+        _ = RefreshSelectedVpnAsync(settings.SelectedVpnId);
+    }
+
+    [RelayCommand]
+    private async Task StartVpnScanAsync()
+    {
+        SetVpnCardPhase(scanning: true);
+
+        // Run discovery in background + short smooth animation minimum so the user sees the scan cleanly.
+        var scanTask = Task.Run(() => _vpnService.GetSnapshot());
+        await Task.WhenAll(scanTask, Task.Delay(950));
+        var snapshot = scanTask.Result;
+
+        _dispatcher.Enqueue(() =>
+        {
+            DiscoveredVpns.Clear();
+            foreach (var p in snapshot.Providers)
+                DiscoveredVpns.Add(p);
+
+            if (DiscoveredVpns.Count == 0)
+            {
+                SetVpnCardPhase(notFound: true);
+            }
+            else
+            {
+                SetVpnCardPhase(choosing: true);
+            }
+        });
+    }
+
+    [RelayCommand]
+    private void SelectVpnProvider(VpnEntry? entry)
+    {
+        if (entry is null) return;
+
+        var updated = _settingsService.Current;
+        updated.VpnSetupCompleted = true;
+        updated.SelectedVpnId = entry.Id;
+        _settingsService.Save(updated);
+
+        ApplyActiveVpn(entry);
+        SetVpnCardPhase(ready: true);
+    }
+
+    [RelayCommand]
+    private void CancelVpnChoose()
+    {
+        if (_activeVpn is not null && _settingsService.Current.VpnSetupCompleted)
+            SetVpnCardPhase(ready: true);
+        else
+            SetVpnCardPhase(setupPrompt: true);
+    }
+
+    [RelayCommand]
+    private void OpenVpnApp()
+    {
+        var res = _vpnService.OpenVpnApp(_activeVpn);
+        if (!res.Success)
+            _mainViewModel.ShowStatus(res);
+    }
+
+    partial void OnIsVpnEnabledChanged(bool value)
+    {
+        if (_suppressVpnSync || _activeVpn is null || IsVpnBusy)
+            return;
+
+        _ = ToggleVpnAsync(_activeVpn, value);
+    }
+
+    private async Task ToggleVpnAsync(VpnEntry entry, bool enable)
+    {
+        IsVpnBusy = true;
+        VpnStatusText = enable
+            ? Loc.Pick("Подключение…", "Connecting…")
+            : Loc.Pick("Отключение…", "Disconnecting…");
+
+        try
+        {
+            var res = await _vpnService.SetVpnEnabledAsync(entry, enable);
+            _mainViewModel.ShowStatus(res);
+
+            await Task.Delay(400);
+            var snapshot = await Task.Run(() => _vpnService.GetSnapshot());
+            var updated = snapshot.Providers.FirstOrDefault(p => string.Equals(p.Id, entry.Id, StringComparison.OrdinalIgnoreCase))
+                          ?? entry;
+            _dispatcher.Enqueue(() => ApplyActiveVpn(updated));
+        }
+        finally
+        {
+            _dispatcher.Enqueue(() => IsVpnBusy = false);
+        }
+    }
+
+    private async Task RefreshSelectedVpnAsync(string selectedId)
+    {
+        var snapshot = await Task.Run(() => _vpnService.GetSnapshot());
+        var found = snapshot.Providers.FirstOrDefault(p => string.Equals(p.Id, selectedId, StringComparison.OrdinalIgnoreCase));
+
+        _dispatcher.Enqueue(() =>
+        {
+            if (found is null)
+            {
+                SetVpnCardPhase(setupPrompt: true);
+                return;
+            }
+
+            ApplyActiveVpn(found);
+            if (!IsVpnScanning && !IsVpnChoosing)
+            {
+                SetVpnCardPhase(ready: true);
+            }
+        });
+    }
+
+    private void ApplyActiveVpn(VpnEntry entry)
+    {
+        _suppressVpnSync = true;
+        try
+        {
+            _activeVpn = entry;
+            VpnDisplayName = entry.Name;
+            IsVpnEnabled = entry.IsConnected;
+            VpnStatusText = entry.IsConnected
+                ? Loc.Pick("Подключено", "Connected")
+                : entry.SupportsDirectToggle
+                    ? Loc.Pick("Отключено • быстрое переключение", "Disconnected • quick toggle")
+                    : Loc.Pick("Отключено", "Disconnected");
+        }
+        finally
+        {
+            _suppressVpnSync = false;
+        }
+    }
+
+    private void SetVpnCardPhase(
+        bool setupPrompt = false,
+        bool scanning = false,
+        bool choosing = false,
+        bool notFound = false,
+        bool ready = false)
+    {
+        IsVpnSetupPrompt = setupPrompt;
+        IsVpnScanning = scanning;
+        IsVpnChoosing = choosing;
+        IsVpnNotFound = notFound;
+        IsVpnReady = ready;
     }
 }

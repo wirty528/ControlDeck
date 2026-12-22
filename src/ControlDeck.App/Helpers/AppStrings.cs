@@ -24,13 +24,15 @@ public sealed class AppStrings : INotifyPropertyChanged
 
     // Window & Tabs
     public string AppTitle => L("Пульт управления", "Control Deck");
+    public string TabHome => L("Главное", "Home");
     public string TabPower => L("Питание", "Power");
-    public string TabWindows => L("Окна и задачи", "Windows & Tasks");
-    public string TabHardware => L("Звук и экран", "Audio & Display");
+    public string TabSystem => L("Система", "System");
+    public string TabWindows => L("Система", "System");
+    public string TabHardware => L("Главное", "Home");
     public string TooltipSettings => L("Параметры пульта", "Control Deck settings");
     public string TooltipHide => L("Скрыть в трей (Esc)", "Hide to tray (Esc)");
-    public string TooltipCaffeine => L("Режим «Не спать» активен", "Keep-awake (Caffeine) is active");
-    public string TooltipEco => L("Игровой эко-режим: снижен приоритет и освобождена память", "Game eco mode: lowered priority and trimmed memory");
+    public string TooltipCaffeine => L("Режим «Не давать ПК уснуть» активен", "Keep PC awake is on");
+    public string TooltipEco => L("Игровой эко-режим: снижен приоритет и освобождена память", "Game eco mode: lowered priority and freed memory");
     public string BadgeEco => L("Эко", "Eco");
 
     // Onboarding
@@ -49,28 +51,29 @@ public sealed class AppStrings : INotifyPropertyChanged
     public string EnableSmartShutdown => L("Включить умное выключение", "Enable smart shutdown");
     public string Decline => L("Отказаться", "Dismiss");
 
-    public string InstantActionsHeader => L("Мгновенные действия", "Instant actions");
+    public string InstantActionsHeader => L("Быстрое питание", "Quick power");
+    public string MorePowerActionsHeader => L("Ещё действия", "More actions");
     public string ActionLock => L("Блокировка", "Lock");
     public string ActionSleep => L("Сон", "Sleep");
-    public string ActionHibernate => L("Гибернация", "Hibernate");
-    public string ActionSignOut => L("Выход", "Sign out");
+    public string ActionHibernate => L("Глубокий сон", "Hibernate");
+    public string ActionSignOut => L("Выход из аккаунта", "Sign out");
     public string ActionRestart => L("Перезагрузка", "Restart");
     public string ActionShutdown => L("Выключение", "Shut down");
     public string TooltipConfirmRequired => L("Запросит подтверждение", "Will ask for confirmation");
 
-    public string SmartShutdownSection => L("Сценарий умного выключения", "Smart shutdown");
-    public string SmartIdleTitle => L("Выключение после загрузки / рендера", "Auto-action after download or render");
-    public string SmartIdleSubtitle => L("Найдёт активный процесс и выполнит действие после его завершения", "Finds active downloads or rendering and runs the action once finished");
-    public string SmartStartButton => L("Выполнить сценарий умного выключения", "Run smart shutdown");
+    public string SmartShutdownSection => L("Выключить, когда всё докачается", "Shut down when finished");
+    public string SmartIdleTitle => L("Автовыключение после загрузки или работы", "Auto shut down after downloads or tasks");
+    public string SmartIdleSubtitle => L("Подождёт окончания загрузки или тяжёлой работы и выполнит действие", "Waits for downloads or heavy tasks to finish, then runs your chosen action");
+    public string SmartStartButton => L("Найти активную задачу", "Find active task");
     public string SmartScanningTitle => L("Поиск активных задач…", "Scanning for active tasks…");
-    public string SmartScanningSubtitle => L("Проверка загрузок, записи на диск и нагрузки CPU", "Checking downloads, disk write rate and CPU load");
+    public string SmartScanningSubtitle => L("Проверка загрузок, записи на диск и нагрузки CPU", "Checking downloads, disk activity, and CPU usage");
     public string Cancel => L("Отмена", "Cancel");
-    public string SmartConfirmTitle => L("Найдены активные процессы — всё верно?", "Active tasks found — looks right?");
-    public string SmartConfirmPrefix => L("После подтверждения остальные окна свернутся, а по окончании выполнится: ", "Other windows will minimize, and upon completion will run: ");
+    public string SmartConfirmTitle => L("Найдены активные процессы — всё верно?", "Active tasks found — look right?");
+    public string SmartConfirmPrefix => L("После подтверждения остальные окна свернутся, а по окончании выполнится: ", "Other windows will minimize. When finished, this will run: ");
     public string SmartConfirmYes => L("Да, запустить", "Yes, start");
     public string TooltipRescan => L("Повторить поиск", "Scan again");
     public string SmartNotFoundTitle => L("Активных процессов не найдено", "No active tasks found");
-    public string SmartNotFoundBody => L("Не обнаружено активного скачивания или рендеринга. Установить обычный таймер выключения?", "No active downloads or rendering detected. Would you like to set a regular timer instead?");
+    public string SmartNotFoundBody => L("Не обнаружено активного скачивания или рендеринга. Установить обычный таймер выключения?", "No active downloads or rendering detected. Set a regular timer instead?");
     public string SmartSetTimer => L("Установить таймер", "Set timer");
     public string SmartDoNothing => L("Ничего не делать", "Do nothing");
     public string SmartMonitoringTitle => L("Отслеживание активно", "Monitoring active");
@@ -90,89 +93,94 @@ public sealed class AppStrings : INotifyPropertyChanged
     public string MinutesPlaceholder => L("Минуты", "Minutes");
     public string StartButton => L("Запустить", "Start");
 
-    public string StayAwakeSection => L("Поддержание активности", "Keep awake");
-    public string CaffeineHeader => L("Не уходить в сон (Caffeine)", "Keep awake (Caffeine)");
+    public string StayAwakeSection => L("Не засыпать", "Stay awake");
+    public string CaffeineHeader => L("Не давать ПК уснуть", "Keep PC awake");
     public string Off => L("Выкл", "Off");
     public string On => L("Вкл", "On");
     public string OneHour => L("1 час", "1 hour");
     public string TwoHours => L("2 часа", "2 hours");
-    public string Indefinite => L("Бессрочно", "Indefinitely");
-    public string LidKeepAwakeHeader => L("Не засыпать с опущенной крышкой", "Stay awake when lid is closed");
+    public string Indefinite => L("Всегда", "Always");
+    public string LidKeepAwakeHeader => L("Не засыпать при закрытой крышке", "Stay awake when lid is closed");
 
-    // Windows Page
-    public string WindowManagementSection => L("Управление окнами", "Window management");
-    public string SoftCloseTitle => L("Мягкое закрытие всех окон", "Soft-close all windows");
-    public string SoftCloseButton => L("Закрыть окна", "Close windows");
+    // Windows / System Page
+    public string WindowManagementSection => L("Окна", "Windows");
+    public string QuickHelpSection => L("Скорая помощь", "Quick fixes");
+    public string SoftCloseTitle => L("Закрыть все окна", "Close all windows");
+    public string SoftCloseButton => L("Закрыть окна", "Close all");
     public string HungWindowsHeader => L("Не закрылись (ждут сохранения или зависли)", "Still open (waiting to save or unresponsive)");
     public string ForceKillAll => L("Завершить все", "Force close all");
     public string ForceKill => L("Завершить принудительно", "Force close");
     public string HideListTooltip => L("Скрыть список", "Dismiss list");
-    public string RestartExplorerHeader => L("Рестарт Проводника", "Restart Explorer");
-    public string RestartExplorerDesc => L("Перезапустить explorer.exe и панель задач", "Restart explorer.exe and the taskbar");
+    public string RestartExplorerHeader => L("Перезапустить рабочий стол", "Restart desktop");
+    public string RestartExplorerDesc => L("Помогает, если зависла панель задач или меню Пуск", "Fixes a frozen taskbar or Start menu");
     public string RestartButton => L("Перезапустить", "Restart");
 
-    public string WhitelistHeader => L("Исключения (Whitelist)", "Exclusions (Whitelist)");
-    public string WhitelistDesc => L("Процессы, которые не закрываются при мягком закрытии", "Processes skipped during soft-close");
-    public string WhitelistPlaceholder => L("Имя процесса (например, chrome или code.exe)", "Process name (e.g., chrome or code.exe)");
+    public string WhitelistHeader => L("Не закрывать эти программы", "Keep these apps open");
+    public string WhitelistDesc => L("Программы, которые останутся открытыми при закрытии всех окон", "Apps to skip when closing all windows");
+    public string WhitelistPlaceholder => L("Название программы (например, chrome)", "App name (e.g., chrome)");
     public string AddButton => L("Добавить", "Add");
-    public string RemoveWhitelistTooltip => L("Удалить из исключений", "Remove from whitelist");
-    public string QuickAddFromOpen => L("Быстро добавить из открытых окон:", "Quick-add from open windows:");
-    public string AddToListButton => L("+ В список", "+ Whitelist");
+    public string RemoveWhitelistTooltip => L("Убрать из списка", "Remove from list");
+    public string QuickAddFromOpen => L("Добавить из открытых программ:", "Add from open apps:");
+    public string AddToListButton => L("+ Оставить", "+ Keep");
 
-    public string HeavyProcessesSection => L("Тяжёлые процессы", "Heavy processes");
-    public string SortByRam => L("По RAM", "By RAM");
-    public string SortByCpu => L("По CPU", "By CPU");
-    public string RefreshProcessesTooltip => L("Обновить список процессов", "Refresh process list");
-    public string TerminateProcessTooltip => L("Завершить процесс", "End process");
+    public string HeavyProcessesSection => L("Что сильнее всего грузит ПК", "Top resource users");
+    public string SortByRam => L("По памяти", "By memory");
+    public string SortByCpu => L("По процессору", "By CPU");
+    public string RefreshProcessesTooltip => L("Обновить список", "Refresh list");
+    public string TerminateProcessTooltip => L("Закрыть программу", "Close app");
     public string MbUnit => L(" МБ", " MB");
 
-    // Hardware Page
-    public string AudioSection => L("Аудио-пульт", "Audio");
-    public string RefreshAllTooltip => L("Обновить устройства и датчики", "Refresh devices and sensors");
+    // Hardware / Home Page
+    public string AudioSection => L("Звук", "Audio");
+    public string RefreshAllTooltip => L("Обновить", "Refresh");
     public string MuteTooltip => L("Включить / выключить звук", "Mute / unmute");
-    public string OutputDeviceLabel => L("Устройство вывода", "Output device");
+    public string OutputDeviceLabel => L("Куда выводить звук", "Sound output");
     public string DisplaySection => L("Экран", "Display");
-    public string BrightnessTitle => L("Яркость дисплея", "Display brightness");
+    public string BrightnessTitle => L("Яркость экрана", "Screen brightness");
     public string NightLightHeader => L("Ночной свет", "Night light");
-    public string NightLightDesc => L("Тёплая цветовая температура экрана", "Warmer display colors for evening use");
+    public string NightLightDesc => L("Тёплые цвета экрана для глаз вечером", "Warmer screen colors for evening use");
     public string EnergySaverBadge => L("Экономия", "Saver");
     public string PlanSaver => L("Экономия", "Power saver");
     public string PlanBalanced => L("Баланс", "Balanced");
-    public string PlanHigh => L("Высокая", "High perf");
-    public string TelemetrySection => L("Система сейчас", "System status");
+    public string PlanHigh => L("Максимум", "High performance");
+    public string TelemetrySection => L("Нагрузка ПК сейчас", "PC load right now");
+    public string CpuLabel => L("Процессор", "CPU");
+    public string RamLabel => L("Память", "Memory");
 
     // Settings Dialog
-    public string SettingsTitle => L("Параметры пульта", "Control Deck Settings");
+    public string SettingsTitle => L("Параметры пульта", "Control Deck settings");
     public string Save => L("Сохранить", "Save");
-    public string HotkeySection => L("Глобальный хоткей вызова", "Global toggle hotkey");
+    public string HotkeySection => L("Клавиши для открытия пульта", "Shortcut to open Control Deck");
     public string CurrentHotkeyPrefix => L("Текущая комбинация: ", "Current shortcut: ");
     public string WindowBehaviorSection => L("Поведение окна", "Window behavior");
     public string HideOnEscHeader => L("Скрывать при нажатии Esc", "Hide when pressing Esc");
-    public string HideOnFocusLossHeader => L("Скрывать при потере фокуса", "Hide when focus is lost");
+    public string HideOnFocusLossHeader => L("Скрывать при клике вне окна", "Hide when clicking outside");
     public string AlwaysOnTopHeader => L("Показывать поверх всех окон", "Always on top");
     public string StartWithWindowsHeader => L("Запускать вместе с Windows (в трее)", "Start with Windows (in tray)");
-    public string LateNightToggleHeader => L("Ночные предложения умного выключения (после 23:00)", "Late-night smart shutdown prompts (after 11 PM)");
-    public string GameOptToggleHeader => L("Игровой режим (экономия RAM и CPU)", "Game mode (reduce RAM and CPU usage)");
-    public string TaskbarAccessSection => L("Доступ из панели задач", "Taskbar access");
-    public string PinTrayButton => L("Закрепить значок в панели задач", "Pin icon to taskbar");
-    public string SoftCloseWaitHeader => L("Ожидание мягкого закрытия окон (сек)", "Soft-close wait timeout (sec)");
+    public string LateNightToggleHeader => L("Ночные предложения выключения (после 23:00)", "Late-night shutdown prompts (after 11 PM)");
+    public string GameOptToggleHeader => L("Игровой режим (экономия памяти и процессора)", "Game mode (reduce memory and CPU usage)");
+    public string TaskbarAccessSection => L("Значок в панели задач", "Taskbar icon");
+    public string PinTrayButton => L("Закрепить значок рядом с часами", "Pin icon near the clock");
+    public string SoftCloseWaitHeader => L("Сколько секунд ждать закрытия окон", "Seconds to wait before force close");
     public string AppearanceSection => L("Оформление и язык", "Appearance & language");
     public string ThemeHeader => L("Тема", "Theme");
     public string ThemeSystem => L("Системная", "System");
     public string ThemeLight => L("Светлая", "Light");
     public string ThemeDark => L("Тёмная", "Dark");
-    public string BackdropHeader => L("Материал фона", "Backdrop material");
+    public string BackdropHeader => L("Фон окна", "Window background");
+    public string BackdropNormal => L("Обычный", "Standard");
+    public string BackdropContrast => L("Контрастный", "Contrast");
     public string LanguageHeader => L("Язык интерфейса", "Interface language");
     public string LanguageSystem => L("Системный (авто)", "System (auto)");
-    public string DiagnosticsSection => L("Файлы конфигурации и журнал", "Configuration & logs");
+    public string DiagnosticsSection => L("Для поддержки (настройки и логи)", "Support (settings & logs)");
     public string OpenConfigFolder => L("Открыть папку настроек и логов", "Open settings and logs folder");
-    public string ReplayOnboarding => L("Показать экран определения устройства снова", "Show device detection screen again");
+    public string ReplayOnboarding => L("Показать экран приветствия снова", "Show welcome screen again");
 
     // OTA Updates
-    public string UpdatesSection => L("Обновления (GitHub OTA)", "Updates (GitHub OTA)");
+    public string UpdatesSection => L("Обновления программы", "App updates");
     public string AutoCheckUpdatesHeader => L("Автоматически проверять обновления", "Automatically check for updates");
     public string CheckUpdatesButton => L("Проверить обновления", "Check for updates");
-    public string CheckingUpdates => L("Проверяем GitHub…", "Checking GitHub…");
+    public string CheckingUpdates => L("Проверяем обновления…", "Checking for updates…");
     public string UpdateNowButton => L("Обновить сейчас", "Update now");
     public string RemindTomorrowButton => L("Завтра", "Tomorrow");
     public string SkipVersionButton => L("Пропустить", "Skip");
@@ -180,8 +188,22 @@ public sealed class AppStrings : INotifyPropertyChanged
     public string CurrentVersionPrefix => L("Текущая версия: ", "Current version: ");
 
     // VPN
-    public string VpnSection => L("VPN", "VPN");
+    public string VpnSection => L("Быстрый VPN", "Quick VPN");
+    public string VpnSetupTitle => L("Быстрый VPN", "Quick VPN");
+    public string VpnSetupSubtitle => L("Нажмите, чтобы найти VPN-приложения на этом ПК", "Click to find VPN apps on this PC");
+    public string VpnSetupButton => L("Найти VPN", "Find VPN");
+    public string VpnScanningTitle => L("Ищем установленные VPN…", "Scanning for installed VPNs…");
+    public string VpnScanningSubtitle => L("Проверяем приложения, процессы и подключения Windows", "Checking apps, running processes, and Windows VPNs");
+    public string VpnChooseTitle => L("Выберите VPN для быстрого доступа", "Choose your VPN");
+    public string VpnSelectButton => L("Выбрать", "Select");
+    public string VpnChangeTooltip => L("Сменить VPN", "Change VPN");
     public string VpnOpenAppTooltip => L("Открыть приложение VPN", "Open VPN app");
     public string VpnNotFound => L("VPN-приложения не найдены", "No VPN apps found");
     public string VpnOpenWindowsSettings => L("Открыть параметры VPN Windows", "Open Windows VPN settings");
+    public string VpnRescanButton => L("Искать снова", "Scan again");
+
+    // Network Repair
+    public string NetworkRepairHeader => L("Починить интернет", "Fix internet");
+    public string NetworkRepairDesc => L("Обновит сетевые настройки и проверит подключение", "Refreshes network settings and checks your connection");
+    public string NetworkRepairButton => L("Починить", "Fix now");
 }

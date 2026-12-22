@@ -3,6 +3,7 @@
     x:Class="ControlDeck.App.Views.OnboardingView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:ControlDeck.App.Views"
     Background="Transparent">
 
     <Grid Padding="22,18,22,22">
@@ -288,5 +289,12 @@
                 </StackPanel>
             </Button>
         </Grid>
+
+        <!-- Phase 3: Fluent 2 Feature Showcase -->
+        <views:OnboardingShowcaseControl
+            x:Name="ShowcasePanel"
+            Visibility="Collapsed"
+            StartWorkRequested="ShowcasePanel_Finished"
+            SkipRequested="ShowcasePanel_Finished" />
     </Grid>
 </UserControl>

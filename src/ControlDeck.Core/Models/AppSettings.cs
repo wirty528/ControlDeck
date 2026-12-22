@@ -87,6 +87,8 @@ public sealed class HotkeyConfig
 
 public sealed class AppSettings
 {
+    public const int CurrentOnboardingVersion = 2;
+
     public HotkeyConfig Hotkey { get; set; } = new();
     public bool HideOnEsc { get; set; } = true;
     public bool HideOnFocusLoss { get; set; } = true;
@@ -99,12 +101,15 @@ public sealed class AppSettings
     public bool StartWithWindows { get; set; } = true;
     public bool AutostartInitialized { get; set; }
     public bool OnboardingCompleted { get; set; }
+    public int OnboardingVersion { get; set; }
     public bool LateNightSuggestionsEnabled { get; set; } = true;
     public int LateNightStartHour { get; set; } = 23;
     public bool GameOptimizationEnabled { get; set; } = true;
     public bool AutoCheckUpdates { get; set; } = true;
     public string? SkippedUpdateVersion { get; set; }
     public DateTimeOffset? UpdateSnoozedUntilUtc { get; set; }
+    public bool VpnSetupCompleted { get; set; }
+    public string? SelectedVpnId { get; set; }
     public uint? SavedLidAcAction { get; set; }
     public uint? SavedLidDcAction { get; set; }
     public List<string> WhitelistProcesses { get; set; } =

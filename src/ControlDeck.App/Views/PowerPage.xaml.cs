@@ -14,11 +14,13 @@ public sealed partial class PowerPage : Page
     private readonly MainWindow _mainWindow;
 
     public PowerViewModel ViewModel { get; }
+    public HardwareViewModel HardwareVm { get; }
     public AppStrings Strings => AppStrings.Instance;
 
     public PowerPage()
     {
         ViewModel = App.CurrentApp.Services.GetRequiredService<PowerViewModel>();
+        HardwareVm = App.CurrentApp.Services.GetRequiredService<HardwareViewModel>();
         _motionHelper = App.CurrentApp.Services.GetRequiredService<FluentMotionHelper>();
         _mainWindow = App.CurrentApp.Services.GetRequiredService<MainWindow>();
 
@@ -28,6 +30,11 @@ public sealed partial class PowerPage : Page
         Unloaded += OnUnloaded;
     }
 
+    public void OnDeckShown()
+    {
+        _ = HardwareVm.RefreshAllAsync();
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ViewModel.ConfirmationRequested = ConfirmPowerActionAsync;
@@ -35,6 +42,7 @@ public sealed partial class PowerPage : Page
         ViewModel.ActiveTimerAppeared += OnActiveTimerAppeared;
         ViewModel.SmartWarningAppeared += OnSmartWarningAppeared;
         ViewModel.FocusTimerSectionRequested += OnFocusTimerSectionRequested;
+        _ = HardwareVm.RefreshAllAsync();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -61,6 +69,14 @@ public sealed partial class PowerPage : Page
     {
         DelayedTimerSection.StartBringIntoView();
         CustomMinutesBox.Focus(FocusState.Programmatic);
+    }
+
+    private void VpnChoiceButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: VpnEntry entry })
+        {
+            ViewModel.SelectVpnProviderCommand.Execute(entry);
+        }
     }
 
     private async Task<bool> ConfirmPowerActionAsync(PowerAction action)

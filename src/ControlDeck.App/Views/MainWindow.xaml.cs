@@ -103,9 +103,10 @@ public sealed partial class MainWindow : Window
     private void OnOnboardingCompleted(object? sender, EventArgs e)
     {
         var updated = _settingsService.Current;
-        if (!updated.OnboardingCompleted)
+        if (!updated.OnboardingCompleted || updated.OnboardingVersion < AppSettings.CurrentOnboardingVersion)
         {
             updated.OnboardingCompleted = true;
+            updated.OnboardingVersion = AppSettings.CurrentOnboardingVersion;
             _settingsService.Save(updated);
         }
 
@@ -156,7 +157,8 @@ public sealed partial class MainWindow : Window
         else
         {
             ShowFromTray();
-            if (!_settingsService.Current.OnboardingCompleted)
+            if (!_settingsService.Current.OnboardingCompleted ||
+                _settingsService.Current.OnboardingVersion < AppSettings.CurrentOnboardingVersion)
             {
                 StartOnboarding();
             }
@@ -178,7 +180,9 @@ public sealed partial class MainWindow : Window
             DeckVisibilityChanged?.Invoke(this, true);
             _motionHelper.AnimateWindowEntrance(RootGrid);
 
-            if (!_settingsService.Current.OnboardingCompleted && !_isOnboardingActive)
+            if ((!_settingsService.Current.OnboardingCompleted ||
+                 _settingsService.Current.OnboardingVersion < AppSettings.CurrentOnboardingVersion) &&
+                !_isOnboardingActive)
             {
                 StartOnboarding();
                 return;
@@ -187,7 +191,7 @@ public sealed partial class MainWindow : Window
             if (focusPowerTab)
             {
                 ModuleSelectorBar.SelectedItem = PowerTab;
-                NavigateToTab(0, suppressAnimation: false);
+                NavigateToTab(1, suppressAnimation: false);
             }
 
             RefreshActivePageData();
@@ -438,9 +442,9 @@ public sealed partial class MainWindow : Window
 
         Type pageType = tabIndex switch
         {
-            1 => typeof(WindowsPage),
-            2 => typeof(HardwarePage),
-            _ => typeof(PowerPage)
+            1 => typeof(PowerPage),
+            2 => typeof(WindowsPage),
+            _ => typeof(HardwarePage)
         };
 
         NavigationTransitionInfo transition;
@@ -465,7 +469,9 @@ public sealed partial class MainWindow : Window
 
     private void RefreshActivePageData()
     {
-        if (ContentFrame.Content is WindowsPage wp)
+        if (ContentFrame.Content is PowerPage pp)
+            pp.OnDeckShown();
+        else if (ContentFrame.Content is WindowsPage wp)
             wp.OnDeckShown();
         else if (ContentFrame.Content is HardwarePage hp)
             hp.OnDeckShown();

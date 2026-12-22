@@ -14,7 +14,7 @@ public sealed partial class OnboardingView : UserControl
 {
     private static readonly (string FileName, string CaptionRu, string CaptionEn)[] SlideshowFrames =
     [
-        ("device_laptop.png", "Проверяем форм-фактор устройства…", "Checking device form factor…"),
+        ("device_laptop.png", "Проверяем форм-фактор устройства…", "Checking your device type…"),
         ("device_desktop.png", "Определяем процессор и видеокарту…", "Detecting processor and graphics…"),
         ("device_tablet.png", "Собираем сведения о дисках, Windows и языке…", "Reading storage, Windows, and language…")
     ];
@@ -74,6 +74,8 @@ public sealed partial class OnboardingView : UserControl
         ApplySlide(0, animate: false);
 
         ResultPanel.Visibility = Visibility.Collapsed;
+        ShowcasePanel.StopPresentation();
+        ShowcasePanel.Visibility = Visibility.Collapsed;
         DetectingPanel.Visibility = Visibility.Visible;
         DetectProgressRing.IsActive = true;
         _motionHelper.AnimateOnboardingReveal(DetectingPanel);
@@ -99,6 +101,8 @@ public sealed partial class OnboardingView : UserControl
         _detectCts?.Dispose();
         _detectCts = null;
         DetectProgressRing.IsActive = false;
+        ShowcasePanel.StopPresentation();
+        ShowcasePanel.Visibility = Visibility.Collapsed;
     }
 
     private void OnSlideshowTick(DispatcherQueueTimer sender, object args)
@@ -196,6 +200,22 @@ public sealed partial class OnboardingView : UserControl
     private void StartWorkButton_Click(object sender, RoutedEventArgs e)
     {
         StopSequence();
+
+        _motionHelper.AnimateFadeOut(ResultPanel, () =>
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                ResultPanel.Visibility = Visibility.Collapsed;
+                ShowcasePanel.Visibility = Visibility.Visible;
+                ShowcasePanel.StartPresentation();
+            });
+        });
+    }
+
+    private void ShowcasePanel_Finished(object? sender, EventArgs e)
+    {
+        ShowcasePanel.StopPresentation();
+        ShowcasePanel.Visibility = Visibility.Collapsed;
         Completed?.Invoke(this, EventArgs.Empty);
     }
 

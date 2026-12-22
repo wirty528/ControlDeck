@@ -178,19 +178,19 @@
                 x:Name="ModuleSelectorBar"
                 HorizontalAlignment="Stretch"
                 SelectionChanged="ModuleSelectorBar_SelectionChanged">
-                <SelectorBarItem x:Name="PowerTab" Text="{x:Bind Strings.TabPower, Mode=OneWay}" IsSelected="True">
+                <SelectorBarItem x:Name="HomeTab" Text="{x:Bind Strings.TabHome, Mode=OneWay}" IsSelected="True">
+                    <SelectorBarItem.Icon>
+                        <FontIcon Glyph="&#xE80F;" />
+                    </SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem x:Name="PowerTab" Text="{x:Bind Strings.TabPower, Mode=OneWay}">
                     <SelectorBarItem.Icon>
                         <FontIcon Glyph="&#xE7E8;" />
                     </SelectorBarItem.Icon>
                 </SelectorBarItem>
-                <SelectorBarItem x:Name="WindowsTab" Text="{x:Bind Strings.TabWindows, Mode=OneWay}">
+                <SelectorBarItem x:Name="SystemTab" Text="{x:Bind Strings.TabSystem, Mode=OneWay}">
                     <SelectorBarItem.Icon>
-                        <FontIcon Glyph="&#xE737;" />
-                    </SelectorBarItem.Icon>
-                </SelectorBarItem>
-                <SelectorBarItem x:Name="HardwareTab" Text="{x:Bind Strings.TabHardware, Mode=OneWay}">
-                    <SelectorBarItem.Icon>
-                        <FontIcon Glyph="&#xE7F5;" />
+                        <FontIcon Glyph="&#xE9D9;" />
                     </SelectorBarItem.Icon>
                 </SelectorBarItem>
             </SelectorBar>
