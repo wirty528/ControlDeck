@@ -126,6 +126,76 @@
                 </Border>
             </StackPanel>
 
+            <!-- Quick VPN Switcher -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Bind Strings.VpnSection, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />
+                <Border Style="{StaticResource DeckCardStyle}" Padding="14,10">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <FontIcon
+                                Grid.Column="0"
+                                Glyph="&#xE705;"
+                                FontSize="18"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                VerticalAlignment="Center" />
+
+                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.VpnTitle, Mode=OneWay}"
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.VpnStatusText, Mode=OneWay}"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+
+                            <Button
+                                Grid.Column="2"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="7,6"
+                                Command="{x:Bind ViewModel.OpenSelectedVpnAppCommand}"
+                                ToolTipService.ToolTip="{x:Bind Strings.VpnOpenAppTooltip, Mode=OneWay}"
+                                VerticalAlignment="Center">
+                                <FontIcon Glyph="&#xE8A7;" FontSize="13" />
+                            </Button>
+
+                            <ToggleSwitch
+                                Grid.Column="3"
+                                MinWidth="0"
+                                Visibility="{x:Bind ViewModel.HasVpnProviders, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                                IsEnabled="{x:Bind ViewModel.IsVpnBusy, Mode=OneWay, Converter={StaticResource InverseBool}}"
+                                IsOn="{x:Bind ViewModel.IsVpnEnabled, Mode=TwoWay}"
+                                OnContent=""
+                                OffContent=""
+                                VerticalAlignment="Center" />
+                        </Grid>
+
+                        <ComboBox
+                            Visibility="{x:Bind ViewModel.HasMultipleVpnProviders, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                            HorizontalAlignment="Stretch"
+                            ItemsSource="{x:Bind ViewModel.VpnProviders}"
+                            SelectedItem="{x:Bind ViewModel.SelectedVpnProvider, Mode=TwoWay}"
+                            DisplayMemberPath="Name" />
+
+                        <HyperlinkButton
+                            Visibility="{x:Bind ViewModel.NoVpnProviders, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                            Content="{x:Bind Strings.VpnOpenWindowsSettings, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.OpenSelectedVpnAppCommand}"
+                            Padding="0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
             <!-- Display Brightness & Night Light -->
             <StackPanel Spacing="6">
                 <TextBlock Text="{x:Bind Strings.DisplaySection, Mode=OneWay}" Style="{StaticResource DeckSectionHeaderStyle}" />

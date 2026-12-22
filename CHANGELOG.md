@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.3-beta (2026-12-22)
+
+### Новое
+- **Быстрый переключатель VPN** во вкладке «Звук и экран»:
+  - Автоматически находит встроенные VPN Windows (`rasphone.pbk`), популярные VPN-клиенты (Cloudflare WARP, Tailscale, Mullvad, NordVPN, Windscribe, ExpressVPN, AmneziaVPN, Proton VPN, Surfshark, WireGuard, OpenVPN, AdGuard VPN, Hiddify, v2rayN, Nekoray, Clash Verge, Happ, Outline, Radmin VPN) и любые другие установленные программы с VPN через реестр Windows.
+  - Переключает напрямую там, где есть CLI / `rasdial`; при ошибке или отсутствии CLI выводит сообщение об ошибке и сразу открывает нужное VPN-приложение.
+
+---
+
 ## v0.2.2-beta (2026-12-21)
 
 ### Новое

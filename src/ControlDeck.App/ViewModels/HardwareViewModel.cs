@@ -14,15 +14,18 @@ public sealed partial class HardwareViewModel : ObservableObject
     private readonly IDisplayService _displayService;
     private readonly IPowerService _powerService;
     private readonly ITelemetryService _telemetryService;
+    private readonly IVpnService _vpnService;
     private readonly MainViewModel _mainViewModel;
     private readonly UiDispatcher _dispatcher;
 
     private bool _suppressAudioSync;
     private bool _suppressBrightnessSync;
     private bool _suppressNightLightSync;
+    private bool _suppressVpnSync;
     private DateTime _lastBrightnessApplyUtc = DateTime.MinValue;
 
     public ObservableCollection<AudioDeviceInfo> AudioDevices { get; } = [];
+    public ObservableCollection<VpnEntry> VpnProviders { get; } = [];
 
     [ObservableProperty]
     private bool _isAudioAvailable = true;
@@ -133,11 +136,37 @@ public sealed partial class HardwareViewModel : ObservableObject
     [ObservableProperty]
     private bool _isEnergySaverOn;
 
+    // VPN quick toggle
+    [ObservableProperty]
+    private bool _hasVpnProviders;
+
+    [ObservableProperty]
+    private bool _hasMultipleVpnProviders;
+
+    [ObservableProperty]
+    private bool _noVpnProviders = true;
+
+    [ObservableProperty]
+    private VpnEntry? _selectedVpnProvider;
+
+    [ObservableProperty]
+    private bool _isVpnEnabled;
+
+    [ObservableProperty]
+    private bool _isVpnBusy;
+
+    [ObservableProperty]
+    private string _vpnTitle = "VPN";
+
+    [ObservableProperty]
+    private string _vpnStatusText = string.Empty;
+
     public HardwareViewModel(
         IAudioService audioService,
         IDisplayService displayService,
         IPowerService powerService,
         ITelemetryService telemetryService,
+        IVpnService vpnService,
         MainViewModel mainViewModel,
         UiDispatcher dispatcher)
     {
@@ -145,6 +174,7 @@ public sealed partial class HardwareViewModel : ObservableObject
         _displayService = displayService;
         _powerService = powerService;
         _telemetryService = telemetryService;
+        _vpnService = vpnService;
         _mainViewModel = mainViewModel;
         _dispatcher = dispatcher;
     }
@@ -216,17 +246,67 @@ public sealed partial class HardwareViewModel : ObservableObject
         }
     }
 
+    partial void OnSelectedVpnProviderChanged(VpnEntry? value)
+    {
+        if (value is null) return;
+        VpnTitle = value.Name;
+        if (_suppressVpnSync) return;
+
+        _suppressVpnSync = true;
+        IsVpnEnabled = value.IsConnected;
+        UpdateVpnStatusLabel(value, value.IsConnected);
+        _suppressVpnSync = false;
+    }
+
+    partial void OnIsVpnEnabledChanged(bool value)
+    {
+        if (_suppressVpnSync || SelectedVpnProvider is null || IsVpnBusy)
+            return;
+
+        _ = ToggleVpnInternalAsync(SelectedVpnProvider, value);
+    }
+
+    private async Task ToggleVpnInternalAsync(VpnEntry entry, bool enable)
+    {
+        IsVpnBusy = true;
+        VpnStatusText = enable
+            ? Loc.Pick("Подключение…", "Connecting…")
+            : Loc.Pick("Отключение…", "Disconnecting…");
+
+        try
+        {
+            var res = await _vpnService.SetVpnEnabledAsync(entry, enable);
+            _mainViewModel.ShowStatus(res);
+
+            var snapshot = await Task.Run(() => _vpnService.GetSnapshot());
+            _dispatcher.Enqueue(() => ApplyVpnSnapshot(snapshot, preferId: entry.Id));
+        }
+        finally
+        {
+            _dispatcher.Enqueue(() => IsVpnBusy = false);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenSelectedVpnApp()
+    {
+        var res = _vpnService.OpenVpnApp(SelectedVpnProvider);
+        if (!res.Success)
+            _mainViewModel.ShowStatus(res);
+    }
+
     [RelayCommand]
     public async Task RefreshAllAsync()
     {
-        var (audio, brightness, nightLight, plans, telemetry, battery, formFactor) = await Task.Run(() => (
+        var (audio, brightness, nightLight, plans, telemetry, battery, formFactor, vpn) = await Task.Run(() => (
             _audioService.GetSnapshot(),
             _displayService.GetBrightness(),
             _displayService.GetNightLightState(),
             _powerService.GetPowerPlans(),
             _telemetryService.GetSnapshot(),
             _powerService.GetBatteryStatus(),
-            _powerService.GetDeviceFormFactor()));
+            _powerService.GetDeviceFormFactor(),
+            _vpnService.GetSnapshot()));
 
         _dispatcher.Enqueue(() =>
         {
@@ -236,6 +316,7 @@ public sealed partial class HardwareViewModel : ObservableObject
             ApplyPowerPlans(plans);
             ApplyTelemetry(telemetry);
             ApplyBatteryStatus(battery, formFactor);
+            ApplyVpnSnapshot(vpn, preferId: SelectedVpnProvider?.Id);
         });
     }
 
@@ -396,6 +477,62 @@ public sealed partial class HardwareViewModel : ObservableObject
         DiskFreeText = $"{t.DiskFreeGb:F1} {gb}";
         DiskSubtext = Loc.Pick($"свободно из {t.DiskTotalGb:0} {gb}", $"free of {t.DiskTotalGb:0} {gb}");
         DiskUsedValue = t.DiskUsedPercent;
+    }
+
+    private void ApplyVpnSnapshot(VpnStateSnapshot snapshot, string? preferId = null)
+    {
+        _suppressVpnSync = true;
+        try
+        {
+            VpnProviders.Clear();
+            foreach (var p in snapshot.Providers)
+                VpnProviders.Add(p);
+
+            HasVpnProviders = VpnProviders.Count > 0;
+            HasMultipleVpnProviders = VpnProviders.Count > 1;
+            NoVpnProviders = VpnProviders.Count == 0;
+
+            if (!HasVpnProviders)
+            {
+                SelectedVpnProvider = null;
+                VpnTitle = "VPN";
+                IsVpnEnabled = false;
+                VpnStatusText = snapshot.IsAnyVpnConnected
+                    ? Loc.Pick($"Активен туннель: {snapshot.ActiveAdapterName}", $"Active tunnel: {snapshot.ActiveAdapterName}")
+                    : Loc.Pick("VPN-приложения не найдены", "No VPN apps found");
+                return;
+            }
+
+            var chosen = VpnProviders.FirstOrDefault(p => string.Equals(p.Id, preferId, StringComparison.OrdinalIgnoreCase))
+                         ?? VpnProviders.FirstOrDefault(static p => p.IsConnected)
+                         ?? VpnProviders[0];
+
+            SelectedVpnProvider = chosen;
+            VpnTitle = chosen.Name;
+            bool connected = chosen.IsConnected || snapshot.IsAnyVpnConnected;
+            IsVpnEnabled = connected;
+            UpdateVpnStatusLabel(chosen, connected);
+        }
+        finally
+        {
+            _suppressVpnSync = false;
+        }
+    }
+
+    private void UpdateVpnStatusLabel(VpnEntry entry, bool connected)
+    {
+        if (connected)
+        {
+            VpnStatusText = Loc.Pick("Подключено", "Connected");
+        }
+        else if (entry.SupportsDirectToggle)
+        {
+            VpnStatusText = Loc.Pick("Отключено • быстрое переключение", "Disconnected • quick toggle");
+        }
+        else
+        {
+            VpnStatusText = Loc.Pick("Отключено • откроет приложение", "Disconnected • opens app");
+        }
     }
 
     private void UpdateVolumeGlyph()

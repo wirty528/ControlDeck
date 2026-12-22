@@ -178,4 +178,10 @@ public sealed class AppStrings : INotifyPropertyChanged
     public string SkipVersionButton => L("Пропустить", "Skip");
     public string DownloadingUpdate => L("Загрузка обновления…", "Downloading update…");
     public string CurrentVersionPrefix => L("Текущая версия: ", "Current version: ");
+
+    // VPN
+    public string VpnSection => L("VPN", "VPN");
+    public string VpnOpenAppTooltip => L("Открыть приложение VPN", "Open VPN app");
+    public string VpnNotFound => L("VPN-приложения не найдены", "No VPN apps found");
+    public string VpnOpenWindowsSettings => L("Открыть параметры VPN Windows", "Open Windows VPN settings");
 }

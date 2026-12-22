@@ -90,6 +90,13 @@ public interface ITelemetryService
     TelemetrySnapshot GetSnapshot();
 }
 
+public interface IVpnService
+{
+    VpnStateSnapshot GetSnapshot();
+    Task<OperationResult> SetVpnEnabledAsync(VpnEntry entry, bool enable, CancellationToken cancellationToken = default);
+    OperationResult OpenVpnApp(VpnEntry? entry);
+}
+
 public interface ISystemProfileService
 {
     Task<SystemProfileInfo> DetectProfileAsync(CancellationToken cancellationToken = default);
