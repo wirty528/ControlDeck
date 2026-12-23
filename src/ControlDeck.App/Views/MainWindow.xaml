@@ -259,10 +259,11 @@
             </StackPanel>
         </Border>
 
-        <!-- Module Content Frame -->
+        <!-- Module Content Frame (cached for instant smooth tab switching) -->
         <Frame
             x:Name="ContentFrame"
             Grid.Row="3"
+            CacheSize="3"
             IsNavigationStackEnabled="False" />
 
         <!-- Subtle Status Bar -->

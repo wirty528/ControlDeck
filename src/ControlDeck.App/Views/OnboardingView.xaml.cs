@@ -176,6 +176,7 @@ public sealed partial class OnboardingView : UserControl
         SetSpecField(GpuValueText, profile.GpuName);
         SetSpecField(RamValueText, profile.RamSummary);
         SetSpecField(StorageValueText, profile.StorageSummary);
+        SetSpecField(MonitorsValueText, profile.MonitorsSummary);
         SetSpecField(WindowsValueText, profile.WindowsVersion);
         SetSpecField(LanguageValueText, profile.SystemLanguage);
 

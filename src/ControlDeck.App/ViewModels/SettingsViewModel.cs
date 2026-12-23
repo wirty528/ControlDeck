@@ -60,6 +60,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _autoCheckUpdates = true;
 
+    [ObservableProperty]
+    private bool _showMonitorMapOnSingleDisplay;
+
     public string SettingsFilePath { get; }
     public string LogDirectoryPath { get; }
     public string CurrentVersion { get; }
@@ -94,6 +97,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         LateNightSuggestionsEnabled = _source.LateNightSuggestionsEnabled;
         GameOptimizationEnabled = _source.GameOptimizationEnabled;
         AutoCheckUpdates = _source.AutoCheckUpdates;
+        ShowMonitorMapOnSingleDisplay = _source.ShowMonitorMapOnSingleDisplay;
     }
 
     partial void OnHotkeyWinChanged(bool value) => OnPropertyChanged(nameof(HotkeyPreview));
@@ -134,6 +138,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         UpdateSnoozedUntilUtc = _source.UpdateSnoozedUntilUtc,
         VpnSetupCompleted = _source.VpnSetupCompleted,
         SelectedVpnId = _source.SelectedVpnId,
+        ShowMonitorMapOnSingleDisplay = ShowMonitorMapOnSingleDisplay,
         SavedLidAcAction = _source.SavedLidAcAction,
         SavedLidDcAction = _source.SavedLidDcAction,
         WhitelistProcesses = [.. _source.WhitelistProcesses]

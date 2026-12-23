@@ -50,6 +50,7 @@
                 <ToggleSwitch Header="{x:Bind Strings.StartWithWindowsHeader, Mode=OneWay}" IsOn="{x:Bind ViewModel.StartWithWindows, Mode=TwoWay}" OnContent="{x:Bind Strings.On, Mode=OneWay}" OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
                 <ToggleSwitch Header="{x:Bind Strings.LateNightToggleHeader, Mode=OneWay}" IsOn="{x:Bind ViewModel.LateNightSuggestionsEnabled, Mode=TwoWay}" OnContent="{x:Bind Strings.On, Mode=OneWay}" OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
                 <ToggleSwitch Header="{x:Bind Strings.GameOptToggleHeader, Mode=OneWay}" IsOn="{x:Bind ViewModel.GameOptimizationEnabled, Mode=TwoWay}" OnContent="{x:Bind Strings.On, Mode=OneWay}" OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
+                <ToggleSwitch Header="{x:Bind Strings.ShowMonitorMapSingleHeader, Mode=OneWay}" IsOn="{x:Bind ViewModel.ShowMonitorMapOnSingleDisplay, Mode=TwoWay}" OnContent="{x:Bind Strings.On, Mode=OneWay}" OffContent="{x:Bind Strings.Off, Mode=OneWay}" />
             </StackPanel>
 
             <!-- Taskbar visibility -->

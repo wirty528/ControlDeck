@@ -75,17 +75,22 @@ public sealed class ResourceOptimizationService : IResourceOptimizationService
 
     public void OnAppHiddenToTray()
     {
-        bool shouldTrim;
+        bool ecoActive;
         lock (_sync)
         {
             _isHiddenToTray = true;
-            shouldTrim = _settingsService.Current.GameOptimizationEnabled || _isEcoModeActive;
+            ecoActive = _isEcoModeActive;
         }
 
-        if (shouldTrim)
+        if (ecoActive)
         {
-            SetProcessPriority(ProcessPriorityClass.BelowNormal);
+            SetProcessPriority(ProcessPriorityClass.Idle);
             TrimMemoryFootprint();
+        }
+        else
+        {
+            // Keep working set warm in normal mode so re-opening Control Deck is instant and smooth.
+            SetProcessPriority(ProcessPriorityClass.Normal);
         }
     }
 
@@ -98,17 +103,15 @@ public sealed class ResourceOptimizationService : IResourceOptimizationService
             ecoActive = _isEcoModeActive;
         }
 
-        if (!ecoActive)
-        {
-            SetProcessPriority(ProcessPriorityClass.Normal);
-        }
+        // Smooth high-refresh UI responsiveness in normal mode; stay minimal in Game Eco Mode.
+        SetProcessPriority(ecoActive ? ProcessPriorityClass.BelowNormal : ProcessPriorityClass.AboveNormal);
     }
 
     public void TrimMemoryFootprint()
     {
         try
         {
-            GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
+            GC.Collect(2, GCCollectionMode.Aggressive, blocking: false, compacting: true);
             NativeSystemInfoMethods.EmptyWorkingSet(NativePowerMethods.GetCurrentProcess());
         }
         catch (Exception ex)
@@ -154,15 +157,14 @@ public sealed class ResourceOptimizationService : IResourceOptimizationService
 
         if (active)
         {
-            _logger.Info(nameof(ResourceOptimizationService), $"Обнаружено ресурсоёмкое приложение ({appName ?? "полноэкранный режим"}) — включён эко-режим.");
-            SetProcessPriority(ProcessPriorityClass.BelowNormal);
+            _logger.Info(nameof(ResourceOptimizationService), $"Обнаружено ресурсоёмкое приложение ({appName ?? "полноэкранный режим"}) — включён ультра-лёгкий игровой режим.");
+            SetProcessPriority(hidden ? ProcessPriorityClass.Idle : ProcessPriorityClass.BelowNormal);
             TrimMemoryFootprint();
         }
         else
         {
-            _logger.Info(nameof(ResourceOptimizationService), "Ресурсоёмкое приложение закрыто/свёрнуто — выход из эко-режима.");
-            if (!hidden)
-                SetProcessPriority(ProcessPriorityClass.Normal);
+            _logger.Info(nameof(ResourceOptimizationService), "Ресурсоёмкое приложение закрыто/свёрнуто — выход из игрового режима.");
+            SetProcessPriority(hidden ? ProcessPriorityClass.Normal : ProcessPriorityClass.AboveNormal);
         }
 
         EcoModeChanged?.Invoke(this, active);

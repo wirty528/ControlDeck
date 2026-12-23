@@ -6,6 +6,7 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:models="using:ControlDeck.Core.Models"
     xmlns:vm="using:ControlDeck.App.ViewModels"
+    NavigationCacheMode="Required"
     Background="Transparent">
 
     <ScrollViewer x:Name="PageScrollViewer" VerticalScrollBarVisibility="Auto" Padding="14,10,14,12">

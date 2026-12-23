@@ -55,6 +55,7 @@ public sealed class AudioDeviceIconGlyphConverter : IValueConverter
                 AudioDeviceIconKind.Headphones => "\uE7F6",
                 AudioDeviceIconKind.Monitor => "\uE7F4",
                 AudioDeviceIconKind.Speakers => "\uE7F5",
+                AudioDeviceIconKind.Microphone => "\uE720",
                 _ => "\uE767"
             }
             : "\uE767";

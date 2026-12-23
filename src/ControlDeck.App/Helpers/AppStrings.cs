@@ -41,6 +41,7 @@ public sealed class AppStrings : INotifyPropertyChanged
     public string SpecGpu => L("Видеокарта", "Graphics");
     public string SpecRam => L("Оперативная память", "Memory (RAM)");
     public string SpecStorage => L("Накопители", "Storage");
+    public string SpecMonitors => L("Мониторы", "Displays");
     public string SpecWindows => L("Система", "Operating system");
     public string SpecLanguage => L("Язык системы", "System language");
     public string OnboardingStartWork => L("Начать работу", "Get started");
@@ -135,6 +136,10 @@ public sealed class AppStrings : INotifyPropertyChanged
     public string RefreshAllTooltip => L("Обновить", "Refresh");
     public string MuteTooltip => L("Включить / выключить звук", "Mute / unmute");
     public string OutputDeviceLabel => L("Куда выводить звук", "Sound output");
+    public string MicrophoneLabel => L("Микрофон", "Microphone");
+    public string MicrophoneMuteTooltip => L("Включить / выключить микрофон", "Mute / unmute microphone");
+    public string MicrophoneMutedBadge => L("Выкл", "Muted");
+    public string InputDeviceLabel => L("Какой микрофон использовать", "Microphone input");
     public string DisplaySection => L("Экран", "Display");
     public string BrightnessTitle => L("Яркость экрана", "Screen brightness");
     public string NightLightHeader => L("Ночной свет", "Night light");
@@ -159,6 +164,7 @@ public sealed class AppStrings : INotifyPropertyChanged
     public string StartWithWindowsHeader => L("Запускать вместе с Windows (в трее)", "Start with Windows (in tray)");
     public string LateNightToggleHeader => L("Ночные предложения выключения (после 23:00)", "Late-night shutdown prompts (after 11 PM)");
     public string GameOptToggleHeader => L("Игровой режим (экономия памяти и процессора)", "Game mode (reduce memory and CPU usage)");
+    public string ShowMonitorMapSingleHeader => L("Показывать схему окон на 1 мониторе", "Show window map on a single display");
     public string TaskbarAccessSection => L("Значок в панели задач", "Taskbar icon");
     public string PinTrayButton => L("Закрепить значок рядом с часами", "Pin icon near the clock");
     public string SoftCloseWaitHeader => L("Сколько секунд ждать закрытия окон", "Seconds to wait before force close");
@@ -206,4 +212,9 @@ public sealed class AppStrings : INotifyPropertyChanged
     public string NetworkRepairHeader => L("Починить интернет", "Fix internet");
     public string NetworkRepairDesc => L("Обновит сетевые настройки и проверит подключение", "Refreshes network settings and checks your connection");
     public string NetworkRepairButton => L("Починить", "Fix now");
+
+    // Monitor & Window Mini-Map
+    public string MonitorMapSection => L("Мониторы и окна", "Displays & windows");
+    public string MonitorMapHint => L("Тяните окно для переноса • угол для размера • × закрыть", "Drag to move • corner to resize • × to close");
+    public string MonitorMapCloseWindowTooltip => L("Закрыть окно", "Close window");
 }

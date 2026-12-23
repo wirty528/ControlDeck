@@ -88,6 +88,7 @@ public sealed partial class SystemProfileService : ISystemProfileService
         string gpu = ReadGpuName();
         string ram = ReadRamSummary();
         string storage = ReadStorageSummary();
+        string monitors = WorkspaceMapService.FormatMonitorsSummary(WorkspaceMapService.EnumerateMonitors());
         string windowsVersion = ReadWindowsVersion();
         string systemLanguage = Loc.GetSystemLanguageDisplay();
 
@@ -99,6 +100,7 @@ public sealed partial class SystemProfileService : ISystemProfileService
             gpu,
             ram,
             storage,
+            monitors,
             windowsVersion,
             systemLanguage,
             formFactor);

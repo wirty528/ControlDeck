@@ -19,9 +19,6 @@ public sealed class AudioService : IAudioService
     public AudioStateSnapshot GetSnapshot()
     {
         IMMDeviceEnumerator? enumerator = null;
-        IMMDevice? defaultDevice = null;
-        IMMDeviceCollection? collection = null;
-        IAudioEndpointVolume? endpointVolume = null;
 
         try
         {
@@ -29,14 +26,90 @@ public sealed class AudioService : IAudioService
             if (enumerator is null)
                 return Unavailable("Подсистема Core Audio недоступна.");
 
-            string? defaultId = null;
-            int volumePercent = 0;
-            bool isMuted = false;
+            ReadFlowState(
+                enumerator,
+                CoreAudioConstants.DataFlowRender,
+                CoreAudioConstants.RoleMultimedia,
+                isCapture: false,
+                out int volumePercent,
+                out bool isMuted,
+                out _,
+                out var outputDevices);
 
-            if (enumerator.GetDefaultAudioEndpoint(
-                    CoreAudioConstants.DataFlowRender,
-                    CoreAudioConstants.RoleMultimedia,
-                    out defaultDevice) == 0 && defaultDevice is not null)
+            ReadFlowState(
+                enumerator,
+                CoreAudioConstants.DataFlowCapture,
+                CoreAudioConstants.RoleCommunications,
+                isCapture: true,
+                out int micVolumePercent,
+                out bool isMicMuted,
+                out int micMaxPercent,
+                out var inputDevices);
+
+            bool outputAvailable = outputDevices.Count > 0;
+            bool micAvailable = inputDevices.Count > 0;
+            string? statusMessage = outputAvailable
+                ? null
+                : Loc.Pick("Активные устройства вывода звука не найдены.", "No active audio output devices found.");
+
+            return new AudioStateSnapshot(
+                outputAvailable,
+                volumePercent,
+                isMuted,
+                outputDevices,
+                statusMessage,
+                micAvailable,
+                isMicMuted,
+                micVolumePercent,
+                inputDevices,
+                micMaxPercent);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(nameof(AudioService), "Ошибка чтения состояния Core Audio.", ex);
+            return Unavailable($"Аудио недоступно: {ex.Message}");
+        }
+        finally
+        {
+            ReleaseCom(enumerator);
+        }
+    }
+
+    private static void ReadFlowState(
+        IMMDeviceEnumerator enumerator,
+        int dataFlow,
+        int primaryRole,
+        bool isCapture,
+        out int volumePercent,
+        out bool isMuted,
+        out int maxPercent,
+        out List<AudioDeviceInfo> devices)
+    {
+        IMMDevice? defaultDevice = null;
+        IMMDeviceCollection? collection = null;
+        IAudioEndpointVolume? endpointVolume = null;
+
+        volumePercent = 0;
+        isMuted = false;
+        maxPercent = 100;
+        devices = [];
+
+        try
+        {
+            string? defaultId = null;
+
+            bool gotDefault =
+                enumerator.GetDefaultAudioEndpoint(dataFlow, primaryRole, out defaultDevice) == 0 &&
+                defaultDevice is not null;
+
+            if (!gotDefault && primaryRole != CoreAudioConstants.RoleMultimedia)
+            {
+                gotDefault =
+                    enumerator.GetDefaultAudioEndpoint(dataFlow, CoreAudioConstants.RoleMultimedia, out defaultDevice) == 0 &&
+                    defaultDevice is not null;
+            }
+
+            if (gotDefault && defaultDevice is not null)
             {
                 defaultDevice.GetId(out defaultId);
 
@@ -50,11 +123,20 @@ public sealed class AudioService : IAudioService
 
                     _ = endpointVolume.GetMute(out isMuted);
                 }
+
+                if (isCapture && TryReadMicBoost(defaultDevice, out float minDb, out float maxDb, out float currentDb))
+                {
+                    maxPercent = 200;
+                    if (volumePercent >= 99 && currentDb > minDb + 0.05f)
+                    {
+                        float ratio = Math.Clamp((currentDb - minDb) / (maxDb - minDb), 0f, 1f);
+                        volumePercent = 100 + (int)Math.Round(ratio * 100f);
+                    }
+                }
             }
 
-            var devices = new List<AudioDeviceInfo>();
             if (enumerator.EnumAudioEndpoints(
-                    CoreAudioConstants.DataFlowRender,
+                    dataFlow,
                     CoreAudioConstants.DeviceStateActive,
                     out collection) == 0 && collection is not null)
             {
@@ -71,14 +153,18 @@ public sealed class AudioService : IAudioService
                             if (item.GetId(out var id) != 0 || string.IsNullOrWhiteSpace(id))
                                 continue;
 
-                            var friendlyName = ReadDeviceFriendlyName(item) ?? $"Устройство вывода #{i + 1}";
+                            var fallbackName = isCapture
+                                ? Loc.Pick($"Микрофон #{i + 1}", $"Microphone #{i + 1}")
+                                : Loc.Pick($"Устройство вывода #{i + 1}", $"Output device #{i + 1}");
+
+                            var friendlyName = ReadDeviceFriendlyName(item) ?? fallbackName;
                             bool isDef = string.Equals(id, defaultId, StringComparison.OrdinalIgnoreCase);
 
                             devices.Add(new AudioDeviceInfo(
                                 id,
                                 friendlyName,
                                 isDef,
-                                ClassifyDeviceIcon(friendlyName)));
+                                isCapture ? AudioDeviceIconKind.Microphone : ClassifyDeviceIcon(friendlyName)));
                         }
                         finally
                         {
@@ -87,30 +173,19 @@ public sealed class AudioService : IAudioService
                     }
                 }
             }
-
-            if (devices.Count == 0)
-                return Unavailable("Активные устройства вывода звука не найдены.");
-
-            return new AudioStateSnapshot(true, volumePercent, isMuted, devices, null);
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(nameof(AudioService), "Ошибка чтения состояния Core Audio.", ex);
-            return Unavailable($"Аудио недоступно: {ex.Message}");
         }
         finally
         {
             ReleaseCom(endpointVolume);
             ReleaseCom(collection);
             ReleaseCom(defaultDevice);
-            ReleaseCom(enumerator);
         }
     }
 
     public OperationResult SetVolume(int volumePercent)
     {
         volumePercent = Math.Clamp(volumePercent, 0, 100);
-        return WithDefaultEndpointVolume(vol =>
+        return WithDefaultEndpointVolume(CoreAudioConstants.DataFlowRender, CoreAudioConstants.RoleMultimedia, vol =>
         {
             var ctx = Guid.Empty;
             int hr = vol.SetMasterVolumeLevelScalar(volumePercent / 100f, ref ctx);
@@ -127,19 +202,19 @@ public sealed class AudioService : IAudioService
 
     public OperationResult SetMute(bool muted)
     {
-        return WithDefaultEndpointVolume(vol =>
+        return WithDefaultEndpointVolume(CoreAudioConstants.DataFlowRender, CoreAudioConstants.RoleMultimedia, vol =>
         {
             var ctx = Guid.Empty;
             int hr = vol.SetMute(muted, ref ctx);
             return hr == 0
-                ? OperationResult.Ok(muted ? "Звук выключен." : "Звук включён.")
+                ? OperationResult.Ok(muted ? Loc.Pick("Звук выключен.", "Sound muted.") : Loc.Pick("Звук включён.", "Sound unmuted."))
                 : OperationResult.Fail($"Не удалось переключить Mute (HRESULT 0x{hr:X8}).");
         });
     }
 
     public OperationResult ToggleMute()
     {
-        return WithDefaultEndpointVolume(vol =>
+        return WithDefaultEndpointVolume(CoreAudioConstants.DataFlowRender, CoreAudioConstants.RoleMultimedia, vol =>
         {
             if (vol.GetMute(out bool currentlyMuted) != 0)
                 return OperationResult.Fail("Не удалось прочитать статус Mute.");
@@ -148,15 +223,147 @@ public sealed class AudioService : IAudioService
             bool next = !currentlyMuted;
             int hr = vol.SetMute(next, ref ctx);
             return hr == 0
-                ? OperationResult.Ok(next ? "Звук выключен." : "Звук включён.")
+                ? OperationResult.Ok(next ? Loc.Pick("Звук выключен.", "Sound muted.") : Loc.Pick("Звук включён.", "Sound unmuted."))
                 : OperationResult.Fail($"Не удалось переключить Mute (HRESULT 0x{hr:X8}).");
         });
     }
 
-    public OperationResult SetDefaultOutputDevice(string deviceId)
+    public OperationResult SetMicrophoneVolume(int volumePercent)
+    {
+        IMMDeviceEnumerator? enumerator = null;
+        IMMDevice? defaultDevice = null;
+        IAudioEndpointVolume? endpointVolume = null;
+        IAudioVolumeLevel? boostControl = null;
+
+        try
+        {
+            enumerator = CreateEnumerator();
+            if (enumerator is null)
+                return OperationResult.Fail("Подсистема Core Audio недоступна.");
+
+            int hr = enumerator.GetDefaultAudioEndpoint(
+                CoreAudioConstants.DataFlowCapture,
+                CoreAudioConstants.RoleCommunications,
+                out defaultDevice);
+
+            if (hr != 0 || defaultDevice is null)
+            {
+                hr = enumerator.GetDefaultAudioEndpoint(
+                    CoreAudioConstants.DataFlowCapture,
+                    CoreAudioConstants.RoleMultimedia,
+                    out defaultDevice);
+            }
+
+            if (hr != 0 || defaultDevice is null)
+                return OperationResult.Fail(Loc.Pick("Микрофон по умолчанию не найден.", "Default microphone not found."));
+
+            var iid = CoreAudioConstants.IidAudioEndpointVolume;
+            hr = defaultDevice.Activate(ref iid, CoreAudioConstants.ClsCtxAll, 0, out var obj);
+            if (hr != 0 || obj is not IAudioEndpointVolume vol)
+                return OperationResult.Fail("Не удалось получить управление уровнем микрофона.");
+
+            endpointVolume = vol;
+            bool hasBoost = TryFindMicBoostControl(defaultDevice, out boostControl, out float minDb, out float maxDb, out float stepDb);
+            int maxAllowed = hasBoost ? 200 : 100;
+            volumePercent = Math.Clamp(volumePercent, 0, maxAllowed);
+
+            var ctx = Guid.Empty;
+            if (volumePercent <= 100)
+            {
+                hr = endpointVolume.SetMasterVolumeLevelScalar(volumePercent / 100f, ref ctx);
+                if (hr != 0)
+                    return OperationResult.Fail($"Не удалось установить уровень микрофона (HRESULT 0x{hr:X8}).");
+
+                if (hasBoost && boostControl is not null)
+                    _ = boostControl.SetLevelUniform(minDb, ref ctx);
+            }
+            else
+            {
+                hr = endpointVolume.SetMasterVolumeLevelScalar(1.0f, ref ctx);
+                if (hr != 0)
+                    return OperationResult.Fail($"Не удалось установить уровень микрофона (HRESULT 0x{hr:X8}).");
+
+                if (hasBoost && boostControl is not null)
+                {
+                    float ratio = (volumePercent - 100) / 100f;
+                    float targetDb = minDb + ratio * (maxDb - minDb);
+                    if (stepDb > 0.01f)
+                    {
+                        targetDb = minDb + (float)Math.Round((targetDb - minDb) / stepDb) * stepDb;
+                    }
+                    targetDb = Math.Clamp(targetDb, minDb, maxDb);
+                    _ = boostControl.SetLevelUniform(targetDb, ref ctx);
+                }
+            }
+
+            // Automatically unmute microphone when user raises level above 0.
+            if (volumePercent > 0 && endpointVolume.GetMute(out bool muted) == 0 && muted)
+                endpointVolume.SetMute(false, ref ctx);
+
+            return OperationResult.Ok($"{Loc.Pick("Микрофон", "Microphone")}: {volumePercent}%");
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(nameof(AudioService), "Ошибка управления уровнем микрофона.", ex);
+            return OperationResult.Fail($"Ошибка управления микрофоном: {ex.Message}", ex);
+        }
+        finally
+        {
+            ReleaseCom(boostControl);
+            ReleaseCom(endpointVolume);
+            ReleaseCom(defaultDevice);
+            ReleaseCom(enumerator);
+        }
+    }
+
+    public OperationResult SetMicrophoneMute(bool muted)
+    {
+        return WithDefaultEndpointVolume(CoreAudioConstants.DataFlowCapture, CoreAudioConstants.RoleCommunications, vol =>
+        {
+            var ctx = Guid.Empty;
+            int hr = vol.SetMute(muted, ref ctx);
+            return hr == 0
+                ? OperationResult.Ok(muted
+                    ? Loc.Pick("Микрофон выключен.", "Microphone muted.")
+                    : Loc.Pick("Микрофон включён.", "Microphone unmuted."))
+                : OperationResult.Fail($"Не удалось переключить микрофон (HRESULT 0x{hr:X8}).");
+        });
+    }
+
+    public OperationResult ToggleMicrophoneMute()
+    {
+        return WithDefaultEndpointVolume(CoreAudioConstants.DataFlowCapture, CoreAudioConstants.RoleCommunications, vol =>
+        {
+            if (vol.GetMute(out bool currentlyMuted) != 0)
+                return OperationResult.Fail(Loc.Pick("Не удалось прочитать статус микрофона.", "Could not read microphone mute state."));
+
+            var ctx = Guid.Empty;
+            bool next = !currentlyMuted;
+            int hr = vol.SetMute(next, ref ctx);
+            return hr == 0
+                ? OperationResult.Ok(next
+                    ? Loc.Pick("Микрофон выключен.", "Microphone muted.")
+                    : Loc.Pick("Микрофон включён.", "Microphone unmuted."))
+                : OperationResult.Fail($"Не удалось переключить микрофон (HRESULT 0x{hr:X8}).");
+        });
+    }
+
+    public OperationResult SetDefaultOutputDevice(string deviceId) =>
+        SetDefaultEndpointInternal(
+            deviceId,
+            Loc.Pick("Устройство вывода звука переключено.", "Audio output device switched."),
+            Loc.Pick("Windows отклонила смену устройства вывода.", "Windows rejected switching the output device."));
+
+    public OperationResult SetDefaultInputDevice(string deviceId) =>
+        SetDefaultEndpointInternal(
+            deviceId,
+            Loc.Pick("Микрофон переключён.", "Microphone switched."),
+            Loc.Pick("Windows отклонила смену микрофона.", "Windows rejected switching the microphone."));
+
+    private OperationResult SetDefaultEndpointInternal(string deviceId, string successMessage, string rejectedMessage)
     {
         if (string.IsNullOrWhiteSpace(deviceId))
-            return OperationResult.Fail("Не указан идентификатор аудиоустройства.");
+            return OperationResult.Fail(Loc.Pick("Не указан идентификатор аудиоустройства.", "Audio device ID is missing."));
 
         IAudioPolicyConfig? policy = null;
         try
@@ -176,15 +383,15 @@ public sealed class AudioService : IAudioService
             if (hr1 != 0 && hr2 != 0 && hr3 != 0)
             {
                 _logger.Warning(nameof(AudioService), $"SetDefaultEndpoint вернул ошибки: 0x{hr1:X8}, 0x{hr2:X8}, 0x{hr3:X8}.");
-                return OperationResult.Fail("Windows отклонила смену устройства вывода.");
+                return OperationResult.Fail(rejectedMessage);
             }
 
-            _logger.Info(nameof(AudioService), $"Устройство вывода переключено: {deviceId}");
-            return OperationResult.Ok(Loc.Pick("Устройство вывода звука переключено.", "Audio output device switched."));
+            _logger.Info(nameof(AudioService), $"Аудиоустройство по умолчанию переключено: {deviceId}");
+            return OperationResult.Ok(successMessage);
         }
         catch (Exception ex)
         {
-            _logger.Error(nameof(AudioService), "Ошибка переключения устройства вывода звука.", ex);
+            _logger.Error(nameof(AudioService), "Ошибка переключения аудиоустройства.", ex);
             return OperationResult.Fail($"Не удалось переключить устройство: {ex.Message}", ex);
         }
         finally
@@ -193,7 +400,10 @@ public sealed class AudioService : IAudioService
         }
     }
 
-    private OperationResult WithDefaultEndpointVolume(Func<IAudioEndpointVolume, OperationResult> action)
+    private OperationResult WithDefaultEndpointVolume(
+        int dataFlow,
+        int primaryRole,
+        Func<IAudioEndpointVolume, OperationResult> action)
     {
         IMMDeviceEnumerator? enumerator = null;
         IMMDevice? defaultDevice = null;
@@ -205,13 +415,18 @@ public sealed class AudioService : IAudioService
             if (enumerator is null)
                 return OperationResult.Fail("Подсистема Core Audio недоступна.");
 
-            int hr = enumerator.GetDefaultAudioEndpoint(
-                CoreAudioConstants.DataFlowRender,
-                CoreAudioConstants.RoleMultimedia,
-                out defaultDevice);
+            int hr = enumerator.GetDefaultAudioEndpoint(dataFlow, primaryRole, out defaultDevice);
+            if ((hr != 0 || defaultDevice is null) && primaryRole != CoreAudioConstants.RoleMultimedia)
+            {
+                hr = enumerator.GetDefaultAudioEndpoint(dataFlow, CoreAudioConstants.RoleMultimedia, out defaultDevice);
+            }
 
             if (hr != 0 || defaultDevice is null)
-                return OperationResult.Fail("Устройство вывода звука по умолчанию не найдено.");
+            {
+                return OperationResult.Fail(dataFlow == CoreAudioConstants.DataFlowCapture
+                    ? Loc.Pick("Микрофон по умолчанию не найден.", "Default microphone not found.")
+                    : Loc.Pick("Устройство вывода звука по умолчанию не найдено.", "Default audio output device not found."));
+            }
 
             var iid = CoreAudioConstants.IidAudioEndpointVolume;
             hr = defaultDevice.Activate(ref iid, CoreAudioConstants.ClsCtxAll, 0, out var obj);
@@ -291,6 +506,159 @@ public sealed class AudioService : IAudioService
         }
 
         return AudioDeviceIconKind.Unknown;
+    }
+
+    private static bool TryReadMicBoost(
+        IMMDevice captureDevice,
+        out float minDb,
+        out float maxDb,
+        out float currentDb)
+    {
+        minDb = 0f;
+        maxDb = 0f;
+        currentDb = 0f;
+
+        if (!TryFindMicBoostControl(captureDevice, out var boostControl, out minDb, out maxDb, out _))
+            return false;
+
+        try
+        {
+            if (boostControl is not null && boostControl.GetLevel(0, out currentDb) == 0)
+                return true;
+        }
+        finally
+        {
+            ReleaseCom(boostControl);
+        }
+
+        return false;
+    }
+
+    private static bool TryFindMicBoostControl(
+        IMMDevice captureDevice,
+        out IAudioVolumeLevel? boostControl,
+        out float minDb,
+        out float maxDb,
+        out float stepDb)
+    {
+        boostControl = null;
+        minDb = 0f;
+        maxDb = 0f;
+        stepDb = 0f;
+
+        IDeviceTopology? topology = null;
+        IConnector? connector = null;
+        IConnector? connectedTo = null;
+
+        try
+        {
+            var topoIid = CoreAudioConstants.IidDeviceTopology;
+            if (captureDevice.Activate(ref topoIid, CoreAudioConstants.ClsCtxAll, 0, out var topoObj) != 0 ||
+                topoObj is not IDeviceTopology topo)
+                return false;
+
+            topology = topo;
+            if (topology.GetConnector(0, out connector) != 0 || connector is null)
+                return false;
+
+            if (connector.GetConnectedTo(out connectedTo) != 0 || connectedTo is null)
+                return false;
+
+            if (connectedTo is not IPart startPart)
+                return false;
+
+            var visited = new HashSet<uint>();
+            var queue = new Queue<IPart>();
+            queue.Enqueue(startPart);
+
+            int inspected = 0;
+            while (queue.Count > 0 && inspected < 24)
+            {
+                var part = queue.Dequeue();
+                inspected++;
+
+                bool shouldReleasePart = !ReferenceEquals(part, startPart);
+                try
+                {
+                    if (part.GetLocalId(out uint localId) == 0 && !visited.Add(localId))
+                        continue;
+
+                    if (part.GetPartType(out int partType) == 0 && partType == 1) // Subunit
+                    {
+                        _ = part.GetName(out var name);
+                        bool looksLikeBoost = !string.IsNullOrWhiteSpace(name) &&
+                            (name.Contains("boost", StringComparison.OrdinalIgnoreCase) ||
+                             name.Contains("усилен", StringComparison.OrdinalIgnoreCase) ||
+                             name.Contains("gain", StringComparison.OrdinalIgnoreCase));
+
+                        if (looksLikeBoost)
+                        {
+                            var volIid = CoreAudioConstants.IidAudioVolumeLevel;
+                            if (part.Activate(CoreAudioConstants.ClsCtxAll, ref volIid, out var volObj) == 0 &&
+                                volObj is IAudioVolumeLevel volLevel)
+                            {
+                                if (volLevel.GetLevelRange(0, out float min, out float max, out float step) == 0 &&
+                                    max > min && max > 0.5f)
+                                {
+                                    boostControl = volLevel;
+                                    minDb = min;
+                                    maxDb = max;
+                                    stepDb = step;
+                                    return true;
+                                }
+
+                                ReleaseCom(volLevel);
+                            }
+                        }
+                    }
+
+                    if (part.EnumPartsIncoming(out var incoming) == 0 && incoming is not null)
+                    {
+                        try
+                        {
+                            if (incoming.GetCount(out uint count) == 0)
+                            {
+                                for (uint i = 0; i < count; i++)
+                                {
+                                    if (incoming.GetPart(i, out var nextPart) == 0 && nextPart is not null)
+                                        queue.Enqueue(nextPart);
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            ReleaseCom(incoming);
+                        }
+                    }
+                }
+                finally
+                {
+                    if (shouldReleasePart)
+                        ReleaseCom(part);
+                }
+            }
+
+            while (queue.Count > 0)
+            {
+                var leftover = queue.Dequeue();
+                if (!ReferenceEquals(leftover, startPart))
+                    ReleaseCom(leftover);
+            }
+
+            return false;
+        }
+        catch
+        {
+            ReleaseCom(boostControl);
+            boostControl = null;
+            return false;
+        }
+        finally
+        {
+            ReleaseCom(connectedTo);
+            ReleaseCom(connector);
+            ReleaseCom(topology);
+        }
     }
 
     private static AudioStateSnapshot Unavailable(string message) =>

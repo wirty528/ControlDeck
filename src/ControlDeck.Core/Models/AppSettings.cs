@@ -110,6 +110,7 @@ public sealed class AppSettings
     public DateTimeOffset? UpdateSnoozedUntilUtc { get; set; }
     public bool VpnSetupCompleted { get; set; }
     public string? SelectedVpnId { get; set; }
+    public bool ShowMonitorMapOnSingleDisplay { get; set; }
     public uint? SavedLidAcAction { get; set; }
     public uint? SavedLidDcAction { get; set; }
     public List<string> WhitelistProcesses { get; set; } =

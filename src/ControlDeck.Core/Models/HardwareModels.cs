@@ -5,7 +5,8 @@ public enum AudioDeviceIconKind
     Speakers = 0,
     Headphones = 1,
     Monitor = 2,
-    Unknown = 3
+    Unknown = 3,
+    Microphone = 4
 }
 
 public sealed record AudioDeviceInfo(
@@ -19,7 +20,12 @@ public sealed record AudioStateSnapshot(
     int VolumePercent,
     bool IsMuted,
     IReadOnlyList<AudioDeviceInfo> OutputDevices,
-    string? StatusMessage);
+    string? StatusMessage,
+    bool IsMicrophoneAvailable = false,
+    bool IsMicrophoneMuted = false,
+    int MicrophoneVolumePercent = 0,
+    IReadOnlyList<AudioDeviceInfo>? InputDevices = null,
+    int MicrophoneMaxPercent = 100);
 
 public sealed record DisplayBrightnessInfo(
     bool IsSupported,

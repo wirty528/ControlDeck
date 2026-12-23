@@ -75,6 +75,10 @@ public interface IAudioService
     OperationResult SetMute(bool muted);
     OperationResult ToggleMute();
     OperationResult SetDefaultOutputDevice(string deviceId);
+    OperationResult SetMicrophoneVolume(int volumePercent);
+    OperationResult SetMicrophoneMute(bool muted);
+    OperationResult ToggleMicrophoneMute();
+    OperationResult SetDefaultInputDevice(string deviceId);
 }
 
 public interface IDisplayService
@@ -100,6 +104,16 @@ public interface IVpnService
 public interface INetworkRepairService
 {
     Task<OperationResult> RepairNetworkAsync(CancellationToken cancellationToken = default);
+}
+
+public interface IWorkspaceMapService
+{
+    WorkspaceMapSnapshot GetSnapshot(nint excludeWindowHandle);
+    OperationResult MoveWindow(nint handle, int targetLeft, int targetTop);
+    OperationResult SetWindowBounds(nint handle, int targetLeft, int targetTop, int targetWidth, int targetHeight);
+    OperationResult MaximizeWindowOnMonitor(nint handle, DisplayMonitorInfo monitor);
+    OperationResult CloseWindow(nint handle);
+    OperationResult FocusWindow(nint handle);
 }
 
 public interface ISystemProfileService

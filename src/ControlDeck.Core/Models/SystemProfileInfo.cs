@@ -15,6 +15,7 @@ public sealed record SystemProfileInfo(
     string GpuName,
     string RamSummary,
     string StorageSummary,
+    string MonitorsSummary,
     string WindowsVersion,
     string SystemLanguage,
     DeviceFormFactorInfo FormFactor);

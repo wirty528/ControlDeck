@@ -24,9 +24,32 @@ public sealed partial class HardwareViewModel : ObservableObject
     private DateTime _lastBrightnessApplyUtc = DateTime.MinValue;
 
     public ObservableCollection<AudioDeviceInfo> AudioDevices { get; } = [];
+    public ObservableCollection<AudioDeviceInfo> InputDevices { get; } = [];
 
     [ObservableProperty]
     private bool _isAudioAvailable = true;
+
+    [ObservableProperty]
+    private bool _isMicrophoneAvailable;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MicrophoneVolumePercentText))]
+    private double _microphoneVolumePercent;
+
+    [ObservableProperty]
+    private double _microphoneMaxPercent = 100;
+
+    public string MicrophoneVolumePercentText =>
+        $"{Math.Clamp((int)Math.Round(MicrophoneVolumePercent), 0, (int)Math.Round(MicrophoneMaxPercent))}%";
+
+    [ObservableProperty]
+    private bool _isMicrophoneMuted;
+
+    [ObservableProperty]
+    private string _microphoneGlyph = "\uE720";
+
+    [ObservableProperty]
+    private string _activeMicrophoneName = "Микрофон";
 
     [ObservableProperty]
     private string _audioStatusMessage = string.Empty;
@@ -173,6 +196,25 @@ public sealed partial class HardwareViewModel : ObservableObject
         }
     }
 
+    partial void OnMicrophoneVolumePercentChanged(double value)
+    {
+        UpdateMicrophonePresentation();
+        if (_suppressAudioSync || !IsMicrophoneAvailable) return;
+
+        int maxAllowed = Math.Max(100, (int)Math.Round(MicrophoneMaxPercent));
+        int percent = Math.Clamp((int)Math.Round(value), 0, maxAllowed);
+        var res = _audioService.SetMicrophoneVolume(percent);
+        if (!res.Success)
+        {
+            _mainViewModel.ShowStatus(res);
+        }
+        else if (percent > 0 && IsMicrophoneMuted)
+        {
+            IsMicrophoneMuted = false;
+            UpdateMicrophonePresentation();
+        }
+    }
+
     partial void OnBrightnessLevelChanged(double value)
     {
         if (_suppressBrightnessSync || !IsBrightnessSupported)
@@ -312,6 +354,33 @@ public sealed partial class HardwareViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void ToggleMicrophoneMute()
+    {
+        var res = _audioService.ToggleMicrophoneMute();
+        if (!res.Success)
+        {
+            _mainViewModel.ShowStatus(res);
+            return;
+        }
+
+        IsMicrophoneMuted = !IsMicrophoneMuted;
+        UpdateMicrophonePresentation();
+    }
+
+    [RelayCommand]
+    private async Task SelectInputDeviceAsync(AudioDeviceInfo? device)
+    {
+        if (device is null || device.IsDefault)
+            return;
+
+        var res = await Task.Run(() => _audioService.SetDefaultInputDevice(device.Id));
+        _mainViewModel.ShowStatus(res);
+
+        var updated = await Task.Run(() => _audioService.GetSnapshot());
+        _dispatcher.Enqueue(() => ApplyAudioSnapshot(updated));
+    }
+
+    [RelayCommand]
     private async Task SelectPowerPlanAsync(string kindKey)
     {
         if (!Enum.TryParse<PowerPlanKind>(kindKey, ignoreCase: true, out var kind))
@@ -358,7 +427,23 @@ public sealed partial class HardwareViewModel : ObservableObject
                 AudioDevices.Add(d);
 
             ActiveAudioDeviceName = snapshot.OutputDevices.FirstOrDefault(static d => d.IsDefault)?.Name
-                                    ?? "Устройство не выбрано";
+                                    ?? Loc.Pick("Устройство не выбрано", "No output device");
+
+            IsMicrophoneAvailable = snapshot.IsMicrophoneAvailable;
+            MicrophoneMaxPercent = Math.Max(100, snapshot.MicrophoneMaxPercent);
+            MicrophoneVolumePercent = snapshot.MicrophoneVolumePercent;
+            IsMicrophoneMuted = snapshot.IsMicrophoneMuted;
+
+            InputDevices.Clear();
+            if (snapshot.InputDevices is not null)
+            {
+                foreach (var mic in snapshot.InputDevices)
+                    InputDevices.Add(mic);
+            }
+
+            ActiveMicrophoneName = snapshot.InputDevices?.FirstOrDefault(static d => d.IsDefault)?.Name
+                                   ?? Loc.Pick("Микрофон не найден", "No microphone found");
+            UpdateMicrophonePresentation();
         }
         finally
         {
@@ -432,5 +517,16 @@ public sealed partial class HardwareViewModel : ObservableObject
             VolumeGlyph = "\uE994"; // Volume2
         else
             VolumeGlyph = "\uE995"; // Volume3
+    }
+
+    private void UpdateMicrophonePresentation()
+    {
+        if (!IsMicrophoneAvailable || IsMicrophoneMuted || MicrophoneVolumePercent <= 0)
+        {
+            MicrophoneGlyph = "\uEC54"; // MicOff
+            return;
+        }
+
+        MicrophoneGlyph = "\uE720"; // Microphone
     }
 }

@@ -5,6 +5,7 @@ namespace ControlDeck.Core.Interop;
 internal static class CoreAudioConstants
 {
     public const int DataFlowRender = 0;
+    public const int DataFlowCapture = 1;
     public const uint DeviceStateActive = 0x00000001;
     public const uint ClsCtxAll = 0x17;
     public const uint StgmRead = 0x00000000;
@@ -18,6 +19,8 @@ internal static class CoreAudioConstants
     public static readonly Guid ClsidMmDeviceEnumerator = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
     public static readonly Guid ClsidPolicyConfigClient = new("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9");
     public static readonly Guid IidAudioEndpointVolume = new("5CDF2C82-841E-4546-9722-0CF74078229A");
+    public static readonly Guid IidDeviceTopology = new("2A07407E-6497-4A18-9787-32F79BD0D98F");
+    public static readonly Guid IidAudioVolumeLevel = new("7FB7B48F-531D-44A2-BCB3-5AD5A134B3DC");
 
     public static readonly PropertyKey DeviceFriendlyNameKey = new(
         new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), 14);
@@ -201,4 +204,75 @@ internal interface IAudioPolicyConfig
 
     [PreserveSig]
     int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string deviceId, [MarshalAs(UnmanagedType.Bool)] bool isVisible);
+}
+
+[ComImport]
+[Guid("2A07407E-6497-4A18-9787-32F79BD0D98F")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IDeviceTopology
+{
+    [PreserveSig] int GetConnectorCount(out uint count);
+    [PreserveSig] int GetConnector(uint index, out IConnector? connector);
+    [PreserveSig] int GetSubunitCount(out uint count);
+    [PreserveSig] int GetSubunit(uint index, out nint subunit);
+    [PreserveSig] int GetPartById(uint id, out IPart? part);
+    [PreserveSig] int GetDeviceId([MarshalAs(UnmanagedType.LPWStr)] out string? deviceId);
+    [PreserveSig] int GetSignalPath(IPart partFrom, IPart partTo, [MarshalAs(UnmanagedType.Bool)] bool rejectMixedPaths, out IPartsList? parts);
+}
+
+[ComImport]
+[Guid("9C2C4058-23F5-41DE-877A-DF3AF236A09E")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IConnector
+{
+    [PreserveSig] int GetType(out int type);
+    [PreserveSig] int GetDataFlow(out int flow);
+    [PreserveSig] int ConnectTo(IConnector connectTo);
+    [PreserveSig] int Disconnect();
+    [PreserveSig] int IsConnected([MarshalAs(UnmanagedType.Bool)] out bool connected);
+    [PreserveSig] int GetConnectedTo(out IConnector? connectedTo);
+    [PreserveSig] int GetConnectorIdConnectedTo([MarshalAs(UnmanagedType.LPWStr)] out string? connectorId);
+    [PreserveSig] int GetDeviceIdConnectedTo([MarshalAs(UnmanagedType.LPWStr)] out string? deviceId);
+}
+
+[ComImport]
+[Guid("AE2DE0E4-5BCA-4F2D-AA46-5D13F8FDB3A9")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IPart
+{
+    [PreserveSig] int GetName([MarshalAs(UnmanagedType.LPWStr)] out string? name);
+    [PreserveSig] int GetLocalId(out uint id);
+    [PreserveSig] int GetGlobalId([MarshalAs(UnmanagedType.LPWStr)] out string? globalId);
+    [PreserveSig] int GetPartType(out int partType);
+    [PreserveSig] int GetSubType(out Guid subType);
+    [PreserveSig] int GetControlInterfaceCount(out uint count);
+    [PreserveSig] int GetControlInterface(uint index, out nint interfaceDesc);
+    [PreserveSig] int EnumPartsIncoming(out IPartsList? parts);
+    [PreserveSig] int EnumPartsOutgoing(out IPartsList? parts);
+    [PreserveSig] int GetTopologyObject(out IDeviceTopology? topology);
+    [PreserveSig] int Activate(uint clsCtx, ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object? activatedInterface);
+    [PreserveSig] int RegisterControlChangeCallback(ref Guid riid, nint notify);
+    [PreserveSig] int UnregisterControlChangeCallback(nint notify);
+}
+
+[ComImport]
+[Guid("6DAA848C-5EB0-45CC-AEA5-998A2CDA1FFB")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IPartsList
+{
+    [PreserveSig] int GetCount(out uint count);
+    [PreserveSig] int GetPart(uint index, out IPart? part);
+}
+
+[ComImport]
+[Guid("7FB7B48F-531D-44A2-BCB3-5AD5A134B3DC")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IAudioVolumeLevel
+{
+    [PreserveSig] int GetChannelCount(out uint channelCount);
+    [PreserveSig] int GetLevelRange(uint channel, out float minLevelDb, out float maxLevelDb, out float stepping);
+    [PreserveSig] int GetLevel(uint channel, out float levelDb);
+    [PreserveSig] int SetLevel(uint channel, float levelDb, ref Guid eventContext);
+    [PreserveSig] int SetLevelUniform(float levelDb, ref Guid eventContext);
+    [PreserveSig] int SetLevelAllChannels([MarshalAs(UnmanagedType.LPArray)] float[] levelsDb, uint channelCount, ref Guid eventContext);
 }
