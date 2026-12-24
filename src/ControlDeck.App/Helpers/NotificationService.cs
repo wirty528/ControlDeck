@@ -18,7 +18,11 @@ public sealed class NotificationService : IDisposable
     public const string ActionUpdateTomorrow = "updateTomorrow";
     public const string ActionUpdateSkip = "updateSkip";
 
+    private const string LateNightToastTag = "late_night_10s";
+    private const string ToastGroup = "ControlDeck";
+
     private readonly AppLogger _logger;
+    private CancellationTokenSource? _lateNightDismissCts;
     private bool _registered;
     private bool _disposed;
 
@@ -145,7 +149,11 @@ public sealed class NotificationService : IDisposable
 
             var notification = new AppNotificationBuilder()
                 .AddArgument("action", "open")
-                .AddText(Loc.Pick("Вы заработались — пора отдохнуть", "Working late — time to rest"))
+                .MuteAudio()
+                .SetDuration(AppNotificationDuration.Long)
+                .SetTag(LateNightToastTag)
+                .SetGroup(ToastGroup)
+                .AddText(Loc.Pick("Вы засиделись — пора отдохнуть", "Up late — time to rest"))
                 .AddText(body)
                 .AddButton(acceptButton)
                 .AddButton(new AppNotificationButton(Loc.Pick("Отказаться", "Dismiss"))
@@ -155,12 +163,41 @@ public sealed class NotificationService : IDisposable
                 .BuildNotification();
 
             AppNotificationManager.Default.Show(notification);
+            ScheduleLateNightAutoDismiss(TimeSpan.FromSeconds(10));
         }
         catch (Exception ex)
         {
             _logger.Warning(nameof(NotificationService), "Не удалось показать ночное предложение через AppNotification.", ex);
             FallbackAlertRaised?.Invoke(this, fallbackText);
         }
+    }
+
+    private void ScheduleLateNightAutoDismiss(TimeSpan duration)
+    {
+        _lateNightDismissCts?.Cancel();
+        _lateNightDismissCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _lateNightDismissCts = cts;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(duration, cts.Token).ConfigureAwait(false);
+                if (_registered && !cts.IsCancellationRequested)
+                {
+                    await AppNotificationManager.Default.RemoveByTagAndGroupAsync(LateNightToastTag, ToastGroup);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Dismissed or replaced early.
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(nameof(NotificationService), "Не удалось автоматически убрать ночное уведомление через 10 сек.", ex);
+            }
+        });
     }
 
     public void ShowLowBatterySleepNotice(BatteryStatusInfo info)
@@ -277,6 +314,8 @@ public sealed class NotificationService : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _lateNightDismissCts?.Cancel();
+        _lateNightDismissCts?.Dispose();
 
         if (_registered)
         {

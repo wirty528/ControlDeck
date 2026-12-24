@@ -1,8 +1,8 @@
-﻿# Пульт управления (Control Deck) — `v0.2.4-beta`
+﻿# Пульт управления (Control Deck) — `v0.2.5-beta`
 
 Компактная системная утилита управления для **Windows 11** в аутентичном стиле **Fluent Design 2** (`Mica`, `Segoe UI Variable`, WinUI 3). Живёт в системном трее рядом с часами, вызывается глобальным хоткеем (`Win + Alt + Q`) поверх всех окон, поддерживает **русский и английский языки** (автоопределение по системе + переключение в настройках) и умеет **обновляться по воздуху (OTA)** с GitHub Releases.
 
-> **Статус:** `v0.2.4-beta` — публичная бета-версия с локализацией RU/EN и автообновлением OTA.
+> **Статус:** `v0.2.5-beta` — публичная бета-версия с локализацией RU/EN и автообновлением OTA.
 
 ---
 
@@ -36,7 +36,7 @@
 ## Установка (готовая сборка)
 
 ### Способ 1 — Установщик (рекомендуется)
-1. Скачайте **`ControlDeck-Setup-v0.2.4-beta-win-x64.exe`** со страницы **[Releases](https://github.com/wirty528/ControlDeck/releases)**.
+1. Скачайте **`ControlDeck-Setup-v0.2.5-beta-win-x64.exe`** со страницы **[Releases](https://github.com/wirty528/ControlDeck/releases)**.
 2. Запустите установщик — он сам установит приложение, добавит ярлык в меню «Пуск», настроит автозапуск и зарегистрирует чистое удаление в «Приложения и возможности» Windows 11. Установка `.NET` или `Windows App Runtime` не требуется.
 
 > [!NOTE]
@@ -44,7 +44,7 @@
 > Приложение имеет открытый исходный код и распространяется бесплатно без платного коммерческого сертификата подписи кода (Code Signing). Нажмите **«Подробнее» → «Выполнить в любом случае»** (в английской Windows: **More info → Run anyway**). Вы всегда можете проверить весь исходный код в этом репозитории или собрать проект самостоятельно.
 
 ### Способ 2 — Портативная версия (.zip)
-1. Скачайте архив `ControlDeck-v0.2.4-beta-win-x64.zip` со страницы **Releases**.
+1. Скачайте архив `ControlDeck-v0.2.5-beta-win-x64.zip` со страницы **Releases**.
 2. Распакуйте в удобную папку и запустите `ControlDeck.App.exe`.
 
 **Требования:** Windows 11 (x64, сборка 22000 или новее).
@@ -63,7 +63,7 @@ dotnet build src\ControlDeck.App\ControlDeck.App.csproj -c Release -p:Platform=x
 Портативная публикация:
 
 ```powershell
-dotnet publish src\ControlDeck.App\ControlDeck.App.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o release\ControlDeck-v0.2.4-beta-win-x64
+dotnet publish src\ControlDeck.App\ControlDeck.App.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o release\ControlDeck-v0.2.5-beta-win-x64
 ```
 
 ## Лицензия
