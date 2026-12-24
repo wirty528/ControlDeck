@@ -14,10 +14,26 @@ public sealed class ResourceOptimizationService : IResourceOptimizationService
         "cs2", "dota2", "valorant", "valorant-win64-shipping", "gta5", "cyberpunk2077",
         "eldenring", "witcher3", "javaw", "r5apex", "fortniteclient-win64-shipping",
         "overwatch", "tslgame", "rustclient", "aces", "escapefromtarkov", "helldivers2",
-        "bg3", "bg3_dx11", "rdr2", "deadlock", "cod", "fc24", "fc25", "starfield"
+        "bg3", "bg3_dx11", "rdr2", "deadlock", "cod", "fc24", "fc25", "starfield",
+        "trainsimworld", "eurotrucks2", "amtrucks", "beamng.drive.x64", "worldoftanks", "warthunder"
     };
 
+    private static readonly string[] GameInstallPathMarkers =
+    [
+        @"\steamapps\common\",
+        @"\epic games\",
+        @"\xboxgames\",
+        @"\gog galaxy\games\",
+        @"\ea games\",
+        @"\origin games\",
+        @"\ubisoft game launcher\games\",
+        @"\riot games\",
+        @"\battlenet\",
+        @"\games\"
+    ];
+
     private const long HeavyFullscreenRamThresholdBytes = 1200L * 1024L * 1024L;
+    private const long GamePathRamThresholdBytes = 350L * 1024L * 1024L;
 
     private readonly ISettingsService _settingsService;
     private readonly AppLogger _logger;
@@ -68,8 +84,8 @@ public sealed class ResourceOptimizationService : IResourceOptimizationService
             _pollTimer = _timeProvider.CreateTimer(
                 OnPollTick,
                 null,
-                TimeSpan.FromSeconds(5),
-                TimeSpan.FromSeconds(15));
+                TimeSpan.FromSeconds(3),
+                TimeSpan.FromSeconds(6));
         }
     }
 
@@ -186,62 +202,139 @@ public sealed class ResourceOptimizationService : IResourceOptimizationService
             }
         }
 
+        // 1. Check foreground window first (unless Control Deck itself is currently focused on top of a game).
         nint fg = NativeSystemInfoMethods.GetForegroundWindow();
-        if (fg == 0)
+        if (fg != 0)
         {
-            if (qunsFullscreen)
+            NativeWindowMethods.GetWindowThreadProcessId(fg, out uint rawPid);
+            int pid = unchecked((int)rawPid);
+            if (pid > 4 && pid != Environment.ProcessId)
             {
-                appName = "Полноэкранное приложение";
-                return true;
+                try
+                {
+                    using var proc = Process.GetProcessById(pid);
+                    string procName = proc.ProcessName;
+                    long workingSet = proc.WorkingSet64;
+                    string? exePath = TryGetProcessPath(proc);
+
+                    if (IsKnownOrHeuristicGame(procName, exePath, workingSet))
+                    {
+                        appName = procName;
+                        return true;
+                    }
+
+                    if (qunsFullscreen)
+                    {
+                        appName = procName;
+                        return true;
+                    }
+
+                    if (workingSet >= HeavyFullscreenRamThresholdBytes && IsWindowCoveringMonitor(fg))
+                    {
+                        appName = procName;
+                        return true;
+                    }
+                }
+                catch
+                {
+                    if (qunsFullscreen)
+                    {
+                        appName = "Полноэкранное приложение";
+                        return true;
+                    }
+                }
             }
-            return false;
         }
-
-        NativeWindowMethods.GetWindowThreadProcessId(fg, out uint rawPid);
-        int pid = unchecked((int)rawPid);
-        if (pid <= 4 || pid == Environment.ProcessId)
-            return false;
-
-        string procName = string.Empty;
-        long workingSet = 0;
-
-        try
+        else if (qunsFullscreen)
         {
-            using var proc = Process.GetProcessById(pid);
-            procName = proc.ProcessName;
-            workingSet = proc.WorkingSet64;
-        }
-        catch
-        {
-            if (qunsFullscreen)
-            {
-                appName = "Полноэкранное приложение";
-                return true;
-            }
-            return false;
+            appName = "Полноэкранное приложение";
+            return true;
         }
 
-        string normalized = AppSettings.NormalizeProcessName(procName);
+        // 2. Also detect any running game even when Control Deck is open on top of it (or user alt-tabbed briefly).
+        return DetectRunningGameProcess(out appName);
+    }
+
+    public static bool IsKnownOrHeuristicGame(string processName, string? executablePath, long workingSetBytes)
+    {
+        string normalized = AppSettings.NormalizeProcessName(processName);
+        if (string.IsNullOrWhiteSpace(normalized))
+            return false;
+
         if (KnownGameProcesses.Contains(normalized))
-        {
-            appName = procName;
             return true;
-        }
 
-        if (qunsFullscreen)
-        {
-            appName = procName;
+        // Unreal Engine 4/5 & common Windows game shipping binaries.
+        if (normalized.EndsWith("-win64-shipping", StringComparison.OrdinalIgnoreCase) ||
+            normalized.EndsWith("-wingdk-shipping", StringComparison.OrdinalIgnoreCase))
             return true;
-        }
 
-        // Borderless fullscreen game/heavy app detection: covers monitor bounds and uses > 1.2 GB RAM.
-        if (workingSet >= HeavyFullscreenRamThresholdBytes && IsWindowCoveringMonitor(fg))
+        // Any heavyweight process launched from Steam / Epic / Xbox / GOG / EA / Ubisoft / Riot / Games folders.
+        if (!string.IsNullOrWhiteSpace(executablePath) && workingSetBytes >= GamePathRamThresholdBytes)
         {
-            appName = procName;
-            return true;
+            foreach (string marker in GameInstallPathMarkers)
+            {
+                if (executablePath.Contains(marker, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
         }
 
         return false;
+    }
+
+    private static bool DetectRunningGameProcess(out string? appName)
+    {
+        appName = null;
+        int currentPid = Environment.ProcessId;
+
+        Process[] processes;
+        try { processes = Process.GetProcesses(); }
+        catch { return false; }
+
+        foreach (var proc in processes)
+        {
+            try
+            {
+                if (proc.Id <= 4 || proc.Id == currentPid)
+                    continue;
+
+                // Only check processes that own a real window so background launchers/updaters don't trigger.
+                if (proc.MainWindowHandle == nint.Zero)
+                    continue;
+
+                string procName = proc.ProcessName;
+                long workingSet = proc.WorkingSet64;
+                string? exePath = TryGetProcessPath(proc);
+
+                if (IsKnownOrHeuristicGame(procName, exePath, workingSet))
+                {
+                    appName = procName;
+                    return true;
+                }
+
+                if (workingSet >= HeavyFullscreenRamThresholdBytes && IsWindowCoveringMonitor(proc.MainWindowHandle))
+                {
+                    appName = procName;
+                    return true;
+                }
+            }
+            catch
+            {
+                // Ignore protected or exited processes.
+            }
+            finally
+            {
+                proc.Dispose();
+            }
+        }
+
+        return false;
+    }
+
+    private static string? TryGetProcessPath(Process proc)
+    {
+        try { return proc.MainModule?.FileName; }
+        catch { return null; }
     }
 
     private static bool IsWindowCoveringMonitor(nint hWnd)

@@ -7,7 +7,7 @@ namespace ControlDeck.Core.Services;
 public sealed class LateNightWatcherService : ILateNightWatcherService
 {
     private static readonly TimeSpan DefaultCooldown = TimeSpan.FromHours(2);
-    private static readonly string[] ActiveDownloadExtensions = [".crdownload", ".part", ".!qb", ".opdownload", ".tmp", ".aria2", ".fdmdownload"];
+    private static readonly string[] ActiveDownloadExtensions = [".crdownload", ".part", ".!qb", ".!ut", ".opdownload", ".aria2", ".fdmdownload"];
     private const int EarlyMorningCutoffHour = 5;
 
     private readonly ISmartShutdownService _smartShutdownService;
@@ -63,9 +63,7 @@ public sealed class LateNightWatcherService : ILateNightWatcherService
     {
         try
         {
-            string downloadsDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "Downloads");
+            string downloadsDir = WindowsSmartShutdownProbe.ResolveDownloadsDirectory();
             if (!Directory.Exists(downloadsDir))
                 return;
 
